@@ -203,7 +203,7 @@ private struct LibraryView: View {
                 showHelp = false
                 draft = EditorRequest(piece: piece, media: nil)
             } else if issue == nil {
-                issue = "This frame is no longer in your library. Touch and hold the widget and choose Edit Widget to select another."
+                issue = "This frame is no longer in your library. Open the widget’s settings to choose another frame."
             }
         }
     }
@@ -301,7 +301,7 @@ private struct LibraryView: View {
                     Text(piece.name)
                         .font(.headline)
                         .lineLimit(2)
-                    Text("\(piece.size.rawValue.capitalized) · \(piece.isGIF ? "GIF" : "Photo")")
+                    Text("\(piece.size.title) · \(piece.isGIF ? "GIF" : "Photo")")
                         .font(.system(.caption, design: .monospaced))
                         .foregroundStyle(LibraryInk.muted)
                 }
@@ -413,11 +413,21 @@ private struct LibraryThumbnail: View {
     let revision: UUID
     @State private var poster: UIImage?
 
+    private var thumbnailMask: AnyShape {
+        switch piece.size {
+        case .lockCircle: return AnyShape(Circle())
+        case .lockRectangle: return AnyShape(Rectangle())
+        default: return AnyShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+    }
+
     var body: some View {
         LibraryInk.panel.aspectRatio(1, contentMode: .fit)
             .overlay {
                 GeometryReader { bounds in
-                    let width = min(bounds.size.width, bounds.size.height * piece.size.ratio)
+                    let inset: CGFloat = piece.size.isLockScreen ? 12 : 0
+                    let available = bounds.frame(in: .local).insetBy(dx: inset, dy: inset).size
+                    let width = min(available.width, available.height * piece.size.ratio)
                     let height = width / piece.size.ratio
                     let canvas = CGSize(width: width, height: height)
                     Group {
@@ -433,7 +443,8 @@ private struct LibraryThumbnail: View {
                         }
                     }
                     .frame(width: width, height: height)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .saturation(piece.size.isLockScreen ? 0 : 1)
+                    .clipShape(thumbnailMask)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
@@ -465,11 +476,11 @@ private struct WidgetGuide: View {
                 Text("Add a widget")
                     .font(.system(.largeTitle, design: .serif))
                     .accessibilityAddTraits(.isHeader)
-                step("Save your frame", "Import a photo or GIF. Drag and pinch to compose it, then save your frame.")
-                step("Add Stillframe", "Touch and hold the Home Screen. Open the widget gallery using + or Edit → Add Widget. Search for Stillframe, swipe to a size and tap Add Widget.")
-                step("Choose a frame", "Touch and hold the widget, tap Edit Widget and choose your saved frame. Tap the widget anytime to open its editor.")
+                step("Save your frame", "Import a photo or GIF, choose a shape, then drag and pinch to compose it. Save the frame with a name you’ll recognize.")
+                step("Home Screen", "Touch and hold the Home Screen. Tap + or Edit → Add Widget and search for Stillframe. Swipe to Small, Medium or Large, then tap Add Widget. Touch and hold the placed widget and choose Edit Widget to select your frame.")
+                step("Lock Screen", "Touch and hold the unlocked Lock Screen, tap Customize, then Lock Screen. Tap the widget area below the clock, choose Stillframe and add the circle or rectangle. Close the gallery and tap the placed widget to select your frame. Tap Done to save. iOS adjusts the tint to your Lock Screen.")
                 Divider()
-                Text("GIFs play in the editor. Your widget shows the frame you select. Turn on Slow GIF slideshow in Edit Widget to cycle through up to four moments as iOS refreshes it.")
+                Text("GIFs play in the editor. Your widget shows the frame you select. Turn on Slow GIF slideshow in the widget’s settings to cycle through up to four moments as iOS refreshes it.")
                     .font(.footnote)
                     .foregroundStyle(LibraryInk.muted)
             }

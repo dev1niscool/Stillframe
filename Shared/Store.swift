@@ -3,14 +3,27 @@ import Foundation
 import UIKit
 
 enum TileSize: String, Codable, CaseIterable {
-    case small, medium, large
+    case small, medium, large, lockCircle, lockRectangle
+
+    var title: String {
+        switch self {
+        case .small: return "Small"
+        case .medium: return "Medium"
+        case .large: return "Large"
+        case .lockCircle: return "Circle"
+        case .lockRectangle: return "Rectangle"
+        }
+    }
+
+    var isLockScreen: Bool { self == .lockCircle || self == .lockRectangle }
 
     /// Reference iPhone widget proportions. WidgetKit supplies the final dimensions.
     var ratio: CGFloat {
         switch self {
-        case .small: return 1
+        case .small, .lockCircle: return 1
         case .medium: return 338 / 158.0
         case .large: return 338 / 354.0
+        case .lockRectangle: return 160 / 72.0
         }
     }
 }

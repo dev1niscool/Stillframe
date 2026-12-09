@@ -1,6 +1,6 @@
 # Stillframe
 
-Turn a photo or GIF into a small square, a wide medium widget, or a large Home Screen widget on iPhone. Each widget can show a different saved crop. Imports and edits are stored on the device.
+Fill an iPhone widget with your own photo or GIF. Use a small square, a full-row rectangle, or a large tile on the Home Screen. For the Lock Screen, frame your image in a circle or a compact rectangle. Each widget can show a different saved crop. Imports and edits are stored on the device.
 
 ## Install on your iPhone with Xcode
 
@@ -16,13 +16,19 @@ To export a signed IPA for a registered device, select a generic iOS device dest
 
 ## Make and place a widget
 
-1. Open Stillframe and import a photo or GIF from Photos or Files. Choose **Medium** for the rectangle that spans a row.
+1. Open Stillframe and import a photo or GIF from Photos or Files. Choose **Medium** for the rectangle that spans a Home Screen row. For a Lock Screen crop, choose the circular or rectangular preview.
 2. Drag to move the image, pinch or use the zoom slider to fill the preview, then give the composition a name. For GIFs, pause playback or scrub to the frame you want. Save.
 3. Touch and hold an empty part of your Home Screen. Tap **Edit → Add Widget** (or **+** on iOS 17). Search for **Stillframe**, swipe to your size and tap **Add Widget**.
 4. Touch and hold the widget, choose **Edit Widget**, then select your saved frame. For a GIF, enable **Slow GIF slideshow** to cycle through up to four sampled frames at roughly 15-minute intervals. iOS controls when timeline changes appear.
 5. Tap the widget to reopen its editor. You can add several Stillframe widgets and configure each separately.
 
-GIFs play at animation speed inside the app. On the Home Screen, WidgetKit displays the chosen still frame or the optional slow slideshow. The Home Screen grid sets the outside dimensions. Cropping adapts to the actual space on each iPhone.
+### Place one on the Lock Screen
+
+Touch and hold the Lock Screen, tap **Customize → Lock Screen**, and tap the widget area below the clock. Choose **Stillframe**, then tap the circular or rectangular widget to add it. While still customizing, tap the placed widget to pick your saved composition. Tap **Done**.
+
+The widget shows the cropped image edge to edge with no app-added caption or outline. iOS supplies the shape, Lock Screen tint, and any system label beneath Home Screen widgets. Colors on the Lock Screen depend on your wallpaper and system settings.
+
+GIFs play at animation speed inside the app. On the Home Screen and Lock Screen, WidgetKit displays the chosen still frame or the optional slow slideshow. The Home Screen grid sets the outside dimensions. Cropping adapts to the actual space on each iPhone.
 
 ## Build an unsigned IPA
 
@@ -32,6 +38,6 @@ On a Mac with Xcode selected as the active developer directory, run this command
 ./scripts/unsigned-ipa.sh
 ```
 
-The script writes `build/Stillframe-unsigned.ipa`. For a hosted build, put the contents of this folder at the root of your own GitHub repository, including the hidden `.github` folder. In **Actions → Build Stillframe → Run workflow**, run the job and download its artifact. Extract the IPA from the artifact ZIP.
+The script writes `build/Stillframe-unsigned.ipa`. Each push to `main` also builds the app on GitHub. Open a successful [Build Stillframe run](https://github.com/dev1niscool/Stillframe/actions/workflows/ios.yml), download the **Stillframe-unsigned** artifact, and extract the IPA from the ZIP.
 
 An unsigned IPA needs signing before iOS will install it. Use a signing setup that includes the embedded widget extension and preserves the matching App Group in both profiles. The Xcode installation above provisions both together.

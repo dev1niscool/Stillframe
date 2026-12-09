@@ -14,7 +14,7 @@ struct SavedFrame: AppEntity {
     init(_ piece: Piece) {
         id = piece.id
         name = piece.name
-        sizeName = piece.size.rawValue.capitalized
+        sizeName = piece.size.title
     }
 
     var displayRepresentation: DisplayRepresentation {
@@ -37,7 +37,7 @@ struct SavedFrameQuery: EntityQuery {
 
 struct ChooseFrameIntent: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Choose a frame"
-    static var description = IntentDescription("Display a saved composition on your Home Screen.")
+    static var description = IntentDescription("Display a saved composition on your Home Screen or Lock Screen.")
 
     @Parameter(title: "Frame")
     var frame: SavedFrame?
@@ -102,6 +102,8 @@ struct FrameProvider: AppIntentTimelineProvider {
             switch family {
             case .systemMedium: size = .medium
             case .systemLarge: size = .large
+            case .accessoryCircular: size = .lockCircle
+            case .accessoryRectangular: size = .lockRectangle
             default: size = .small
             }
             selected = pieces.first { $0.size == size } ?? pieces.first
@@ -119,44 +121,45 @@ struct FrameProvider: AppIntentTimelineProvider {
 }
 
 struct StillframeWidgetView: View {
+    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var renderingMode
     let entry: FrameEntry
 
+    private var isAccessory: Bool {
+        family == .accessoryCircular || family == .accessoryRectangular
+    }
+
     var body: some View {
-        Group {
+        GeometryReader { geometry in
             if let piece = entry.piece, let image = entry.image {
-                GeometryReader { geometry in
-                    let canvas = geometry.size
-                    let display = CropLayout.dimensions(image: image.size, canvas: canvas, zoom: piece.zoom)
-                    let offset = CropLayout.offset(display: display, canvas: canvas, panX: piece.panX, panY: piece.panY)
-                    Image(uiImage: image)
-                        .resizable()
-                        .frame(width: display.width, height: display.height)
-                        .position(x: canvas.width / 2 + offset.width, y: canvas.height / 2 + offset.height)
-                }
-                .clipped()
-                .accessibilityLabel(Text(verbatim: piece.name))
+                let canvas = geometry.size
+                let display = CropLayout.dimensions(image: image.size, canvas: canvas, zoom: piece.zoom)
+                let offset = CropLayout.offset(display: display, canvas: canvas, panX: piece.panX, panY: piece.panY)
+                photo(image)
+                    .frame(width: display.width, height: display.height)
+                    .position(x: canvas.width / 2 + offset.width, y: canvas.height / 2 + offset.height)
             } else {
-                VStack(alignment: .leading, spacing: 5) {
-                    Image(systemName: "viewfinder")
-                        .font(.title3)
-                        .foregroundStyle(Color(red: 0.97, green: 0.73, blue: 0.34))
-                    Spacer(minLength: 8)
-                    Text("Stillframe")
-                        .font(.system(.title2, design: .serif).italic())
-                        .foregroundStyle(.white)
-                    Text(verbatim: entry.caption)
-                        .font(.caption)
-                        .foregroundStyle(.white.opacity(0.78))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(16)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                Color.clear
             }
         }
+        .clipShape(family == .accessoryCircular ? AnyShape(Circle()) : AnyShape(Rectangle()))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: entry.image == nil ? entry.caption : entry.piece?.name ?? "Frame"))
         .containerBackground(for: .widget) {
-            Color(red: 0.105, green: 0.10, blue: 0.09)
+            if isAccessory { Color.clear } else { Color.black }
         }
         .widgetURL(entry.piece.flatMap { URL(string: "stillframe://piece/\($0.id.uuidString)") })
+    }
+
+    @ViewBuilder
+    private func photo(_ image: UIImage) -> some View {
+        let photo = Image(uiImage: image).resizable()
+        if #available(iOS 18.0, *), renderingMode == .accented {
+            photo.widgetAccentedRenderingMode(.accentedDesaturated)
+        } else {
+            // WidgetKit maps photographic luminance to the Lock Screen's vibrant treatment.
+            photo
+        }
     }
 }
 
@@ -168,7 +171,7 @@ struct StillframeWidget: Widget {
         }
         .configurationDisplayName("Stillframe")
         .description("Show a photo or GIF frame. Turn on Slow GIF slideshow to change frames about every 15 minutes.")
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryCircular, .accessoryRectangular])
         .contentMarginsDisabled()
     }
 }

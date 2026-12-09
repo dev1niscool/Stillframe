@@ -13,6 +13,9 @@ struct Editor: View {
     @State private var frame: UIImage?
     @State private var playhead = 0
     @State private var playing = false
+    @State private var showFineAdjustment = false
+    @State private var lastHomeSize = TileSize.small
+    @State private var lastLockSize = TileSize.lockCircle
     @State private var isSaving = false
     @State private var previewFailed = false
     @State private var errorMessage: String?
@@ -101,7 +104,7 @@ struct Editor: View {
                     RoundedRectangle(cornerRadius: 18)
                         .fill(Color(white: 0.12))
                     if let frame {
-                        CropCanvas(frame: frame, zoom: $piece.zoom, panX: $piece.panX,
+                        CropCanvas(frame: frame, size: piece.size, zoom: $piece.zoom, panX: $piece.panX,
                                    panY: $piece.panY, maxZoom: maxZoom)
                             .frame(width: width, height: height)
                     } else if previewFailed {
@@ -113,7 +116,7 @@ struct Editor: View {
                 }
             }
             .frame(height: previewHeight)
-            Text("Drag to position · Pinch to zoom")
+            Text(piece.size.isLockScreen ? "Drag or pinch to crop · Lock Screen tint varies" : "Drag to position · Pinch to zoom")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
@@ -124,26 +127,32 @@ struct Editor: View {
         case .small: return 200
         case .medium: return 208
         case .large: return 320
+        case .lockCircle: return 160
+        case .lockRectangle: return 166
         }
     }
 
     private var sizeControl: some View {
         VStack(alignment: .leading, spacing: 9) {
-            caption("Widget size")
+            caption("Placement")
+            Picker("Placement", selection: Binding(get: { piece.size.isLockScreen }, set: { lockScreen in
+                if piece.size.isLockScreen { lastLockSize = piece.size } else { lastHomeSize = piece.size }
+                piece.size = lockScreen ? lastLockSize : lastHomeSize
+            })) {
+                Text("Home Screen").tag(false)
+                Text("Lock Screen").tag(true)
+            }
+            .pickerStyle(.segmented)
+
             HStack(spacing: 6) {
-                ForEach(TileSize.allCases, id: \.self) { size in
+                ForEach(TileSize.allCases.filter { $0.isLockScreen == piece.size.isLockScreen }, id: \.self) { size in
                     let selected = size == piece.size
                     Button {
                         piece.size = size
                     } label: {
                         VStack(spacing: 7) {
-                            ZStack {
-                                RoundedRectangle(cornerRadius: 2)
-                                    .stroke(lineWidth: 1.5)
-                                    .frame(width: size == .small ? 13 : 23,
-                                           height: size == .large ? 21 : 12)
-                            }.frame(height: 22)
-                            Text(size.rawValue.capitalized).font(.subheadline.weight(.medium))
+                            widgetGlyph(size)
+                            Text(size.title).font(.subheadline.weight(.medium))
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 11)
@@ -160,6 +169,20 @@ struct Editor: View {
                 }
             }
         }
+    }
+
+    private func widgetGlyph(_ size: TileSize) -> some View {
+        ZStack {
+            if size == .lockCircle {
+                Circle().stroke(lineWidth: 1.5).frame(width: 16, height: 16)
+            } else {
+                RoundedRectangle(cornerRadius: size.isLockScreen ? 1 : 2)
+                    .stroke(lineWidth: 1.5)
+                    .frame(width: size == .small ? 13 : 23, height: size == .large ? 21 : 12)
+            }
+        }
+        .frame(height: 22)
+        .accessibilityHidden(true)
     }
 
     private var zoomControl: some View {
@@ -180,13 +203,37 @@ struct Editor: View {
             }
             Slider(value: $piece.zoom, in: 1...maxZoom)
                 .accessibilityLabel("Crop zoom")
+            if let frame {
+                DisclosureGroup("Fine adjustment", isExpanded: $showFineAdjustment) {
+                    let reference = CGSize(width: piece.size.ratio * 100, height: 100)
+                    let display = CropLayout.dimensions(image: frame.size, canvas: reference, zoom: piece.zoom)
+                    adjustment("Horizontal", value: $piece.panX, available: display.width > reference.width + 0.01)
+                    adjustment("Vertical", value: $piece.panY, available: display.height > reference.height + 0.01)
+                }
+                .font(.subheadline)
+                .padding(.top, 10)
+            }
+        }
+    }
+
+    private func adjustment(_ axis: String, value: Binding<Double>, available: Bool) -> some View {
+        HStack {
+            Text(axis)
+                .font(.footnote)
+                .frame(width: 76, alignment: .leading)
+            Slider(value: value, in: -1...1, step: 0.01)
+                .disabled(!available)
+                .accessibilityLabel(axis + " position")
+            Text((available ? value.wrappedValue : 0).formatted(.percent.precision(.fractionLength(0))))
+                .font(.system(.caption, design: .monospaced))
+                .frame(width: 44, alignment: .trailing)
         }
     }
 
     private func playbackControl(count: Int) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                caption("Home Screen frame")
+                caption("Widget frame")
                 Spacer()
                 Text("\((playing ? playhead : piece.frameIndex) + 1) / \(count)")
                     .font(.system(.caption, design: .monospaced))
@@ -207,10 +254,10 @@ struct Editor: View {
                                           playing = false
                                           piece.frameIndex = Int(value.rounded())
                                       }), in: 0...Double(count - 1), step: 1)
-                    .accessibilityLabel("Home Screen frame")
+                    .accessibilityLabel("Widget frame")
                     .accessibilityValue("\((playing ? playhead : piece.frameIndex) + 1) of \(count)")
             }
-            Text("Choose a still for your Home Screen. To cycle through frames slowly, turn on Slow GIF slideshow in Edit Widget.")
+            Text("Choose a still for your widget. To cycle through frames slowly, turn on Slow GIF slideshow in Edit Widget.")
                 .foregroundStyle(.secondary)
                 .font(.footnote)
         }
@@ -312,31 +359,34 @@ private struct FrameRequest: Equatable {
 
 private struct CropCanvas: View {
     let frame: UIImage
+    let size: TileSize
     @Binding var zoom: Double
     @Binding var panX: Double
     @Binding var panY: Double
     let maxZoom: Double
+    @State private var interacting = false
 
-    private struct Motion {
-        var translation: CGSize = .zero
-        var scale: CGFloat = 1
-        var active = false
+    private var maskShape: AnyShape {
+        switch size {
+        case .lockCircle: return AnyShape(Circle())
+        case .lockRectangle: return AnyShape(Rectangle())
+        default: return AnyShape(RoundedRectangle(cornerRadius: 21, style: .continuous))
+        }
     }
-
-    @GestureState private var motion = Motion()
 
     var body: some View {
         GeometryReader { proxy in
             let canvas = proxy.size
-            let layout = placement(in: canvas, motion: motion)
+            let display = CropLayout.dimensions(image: frame.size, canvas: canvas, zoom: zoom)
+            let offset = CropLayout.offset(display: display, canvas: canvas, panX: panX, panY: panY)
             ZStack {
                 Color.black
                 Image(uiImage: frame)
                     .resizable()
-                    .frame(width: layout.display.width, height: layout.display.height)
-                    .position(x: canvas.width / 2 + layout.offset.width,
-                              y: canvas.height / 2 + layout.offset.height)
-                if motion.active {
+                    .saturation(size.isLockScreen ? 0 : 1)
+                    .frame(width: display.width, height: display.height)
+                    .position(x: canvas.width / 2 + offset.width, y: canvas.height / 2 + offset.height)
+                if interacting {
                     Path { path in
                         for factor: CGFloat in [1.0 / 3.0, 2.0 / 3.0] {
                             path.move(to: CGPoint(x: factor * canvas.width, y: 0))
@@ -346,44 +396,119 @@ private struct CropCanvas: View {
                         }
                     }
                     .stroke(.white.opacity(0.65), lineWidth: 0.7)
-                    .allowsHitTesting(false)
+                }
+                CropGestureSurface { from, to, magnification in
+                    adjust(from: from, to: to, magnification: magnification, canvas: canvas)
+                } onActivity: { active in
+                    interacting = active
                 }
             }
             .frame(width: canvas.width, height: canvas.height)
-            .clipShape(RoundedRectangle(cornerRadius: 21, style: .continuous))
-            .contentShape(Rectangle())
-            .highPriorityGesture(DragGesture(minimumDistance: 1)
-                .simultaneously(with: MagnificationGesture())
-                .updating($motion) { value, state, _ in
-                    state = Motion(translation: value.first?.translation ?? .zero,
-                                   scale: value.second ?? 1, active: true)
-                }
-                .onEnded { value in
-                    let final = placement(in: canvas,
-                                          motion: Motion(translation: value.first?.translation ?? .zero,
-                                                         scale: value.second ?? 1))
-                    zoom = final.scale
-                    panX = final.x
-                    panY = final.y
-                })
+            .clipShape(maskShape)
+            .contentShape(maskShape)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Widget crop")
             .accessibilityHint("Use actions to move the image.")
-            .accessibilityAction(named: "Move left") { panX = max(-1, panX - 0.15) }
-            .accessibilityAction(named: "Move right") { panX = min(1, panX + 0.15) }
-            .accessibilityAction(named: "Move up") { panY = max(-1, panY - 0.15) }
-            .accessibilityAction(named: "Move down") { panY = min(1, panY + 0.15) }
+            .accessibilityAction(named: "Move left") { panX = max(-1, panX - 0.05) }
+            .accessibilityAction(named: "Move right") { panX = min(1, panX + 0.05) }
+            .accessibilityAction(named: "Move up") { panY = max(-1, panY - 0.05) }
+            .accessibilityAction(named: "Move down") { panY = min(1, panY + 0.05) }
         }
     }
 
-    private func placement(in canvas: CGSize, motion: Motion) -> (display: CGSize, offset: CGSize, scale: Double, x: Double, y: Double) {
-        let scale = min(maxZoom, max(1, zoom * Double(motion.scale)))
-        let display = CropLayout.dimensions(image: frame.size, canvas: canvas, zoom: scale)
-        let halfWidth = max(0, (display.width - canvas.width) / 2)
-        let halfHeight = max(0, (display.height - canvas.height) / 2)
-        let x = halfWidth > 0 ? min(1, max(-1, panX + Double(motion.translation.width / halfWidth))) : 0
-        let y = halfHeight > 0 ? min(1, max(-1, panY + Double(motion.translation.height / halfHeight))) : 0
-        let offset = CropLayout.offset(display: display, canvas: canvas, panX: x, panY: y)
-        return (display, offset, scale, x, y)
+    private func adjust(from: CGPoint, to: CGPoint, magnification: CGFloat, canvas: CGSize) {
+        let display = CropLayout.dimensions(image: frame.size, canvas: canvas, zoom: zoom)
+        let offset = CropLayout.offset(display: display, canvas: canvas, panX: panX, panY: panY)
+        let newZoom = min(maxZoom, max(1, zoom * Double(magnification)))
+        let factor = CGFloat(newZoom / zoom)
+        let scaled = CropLayout.dimensions(image: frame.size, canvas: canvas, zoom: newZoom)
+
+        // Keep the source pixel under the initial touch beneath the moving touch.
+        func position(_ start: CGFloat, _ end: CGFloat, _ center: CGFloat,
+                      _ oldOffset: CGFloat, _ newDimension: CGFloat) -> Double {
+            let limit = max(0, newDimension / 2 - center)
+            guard limit > 0.0001 else { return 0 }
+            let target = end - center - (start - center - oldOffset) * factor
+            return Double(min(1, max(-1, target / limit)))
+        }
+        let newX = position(from.x, to.x, canvas.width / 2, offset.width, scaled.width)
+        let newY = position(from.y, to.y, canvas.height / 2, offset.height, scaled.height)
+        zoom = newZoom
+        panX = newX
+        panY = newY
+    }
+}
+
+/// UIKit supplies the moving pinch centroid as well as incremental scale.
+private struct CropGestureSurface: UIViewRepresentable {
+    var onChange: (CGPoint, CGPoint, CGFloat) -> Void
+    var onActivity: (Bool) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isMultipleTouchEnabled = true
+        let coordinator = context.coordinator
+        let pan = UIPanGestureRecognizer(target: coordinator, action: #selector(Coordinator.drag(_:)))
+        pan.maximumNumberOfTouches = 1
+        let pinch = UIPinchGestureRecognizer(target: coordinator, action: #selector(Coordinator.pinch(_:)))
+        for gesture in [pan as UIGestureRecognizer, pinch] {
+            gesture.delegate = coordinator
+            view.addGestureRecognizer(gesture)
+        }
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) {
+        context.coordinator.surface = self
+    }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var surface: CropGestureSurface
+        private var lastPinchPoint: CGPoint?
+        private var dragging = false
+
+        init(_ surface: CropGestureSurface) { self.surface = surface }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+            gestureRecognizer.view === other.view
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+            guard let scroll = other.view as? UIScrollView, let view = gestureRecognizer.view else { return false }
+            return other === scroll.panGestureRecognizer && view.isDescendant(of: scroll)
+        }
+
+        @objc func drag(_ gesture: UIPanGestureRecognizer) {
+            switch gesture.state {
+            case .began, .changed:
+                dragging = true
+                if lastPinchPoint == nil {
+                    let distance = gesture.translation(in: gesture.view)
+                    surface.onChange(.zero, distance, 1)
+                }
+                gesture.setTranslation(.zero, in: gesture.view)
+            default:
+                dragging = false
+            }
+            surface.onActivity(dragging || lastPinchPoint != nil)
+        }
+
+        @objc func pinch(_ gesture: UIPinchGestureRecognizer) {
+            switch gesture.state {
+            case .began, .changed:
+                guard gesture.numberOfTouches >= 2 else { return }
+                let point = gesture.location(in: gesture.view)
+                surface.onChange(lastPinchPoint ?? point, point, gesture.scale)
+                lastPinchPoint = point
+                gesture.scale = 1
+            default:
+                lastPinchPoint = nil
+            }
+            surface.onActivity(dragging || lastPinchPoint != nil)
+        }
     }
 }
