@@ -1,12 +1,23 @@
 # Stillframe
 
-Fill an iPhone widget with your own photo or GIF. Use a small square, a full-row rectangle, or a large tile on the Home Screen. For the Lock Screen, frame your image in a circle or a compact rectangle. Each widget can show a different saved crop. Imports and edits are stored on the device.
+Turn a photo or GIF frame into an image-only iPhone widget. Choose where it goes, pick a silhouette, then drag and pinch to frame the part you want to see. Imports and edits stay on your device.
+
+![Photo crop examples for the Home Screen and Lock Screen](docs/widget-shapes.jpg)
+
+| Placement | Photo styles |
+| --- | --- |
+| Home Screen · Small or Large | Fill the tile or crop the photo into a disc on a charcoal background. |
+| Home Screen · Medium | Fill the row, round the ends into a pill, or narrow the photo into a strip. |
+| Lock Screen · Circle | Fill the circle or inset a soft square. |
+| Lock Screen · Rectangle | Fill the rectangle, round the ends into a pill, or use a thin horizontal strip. |
+
+The strip height is adjustable on both screens. For a panoramic Lock Screen photo, start with **Lock Screen → Rectangle → Strip**, set the height, then position the subject. The photo uses the same two-slot placement as the rectangular widget.
 
 ## Install on your iPhone with Xcode
 
 You’ll need an iPhone running iOS 17 or later, a Mac with Xcode 16 or later that supports your phone’s iOS version, and an Apple signing team that can provision App Groups. The app and its widget extension use a shared container for your media.
 
-1. Unzip the project and open `Stillframe.xcodeproj`.
+1. Download or clone the project and open `Stillframe.xcodeproj`.
 2. Under **Xcode → Settings → Accounts**, sign in with your Apple account.
 3. Open `Config/Signing.xcconfig`. Set `APP_ID` to a unique reverse-domain identifier such as `net.yourname.stillframe`. Set `DEVELOPMENT_TEAM` to your Apple team ID, or choose your team under **Signing & Capabilities** for both the **Stillframe** and **StillframeWidget** targets.
 4. Check that both targets use automatic signing and the same App Group, such as `group.net.yourname.stillframe`. The project derives both bundle identifiers and the group from `APP_ID`. If signing reports an unavailable group, enable that group for both identifiers in your Apple Developer account and refresh the provisioning profiles.
@@ -26,7 +37,7 @@ To export a signed IPA for a registered device, select a generic iOS device dest
 
 Touch and hold the Lock Screen, tap **Customize → Lock Screen**, and tap the widget area below the clock. Choose **Stillframe**, then tap the circular or rectangular widget to add it. While still customizing, tap the placed widget to pick your saved composition. Tap **Done**.
 
-The widget shows the cropped image edge to edge with no app-added caption or outline. iOS supplies the shape, Lock Screen tint, and any system label beneath Home Screen widgets. Colors on the Lock Screen depend on your wallpaper and system settings.
+Each silhouette shows only the photo. iOS controls the outer widget slot, Lock Screen tint, and any system label beneath Home Screen widgets. Colors on the Lock Screen depend on your wallpaper and system settings.
 
 GIFs play at animation speed inside the app. On the Home Screen and Lock Screen, WidgetKit displays the chosen still frame or the optional slow slideshow. The Home Screen grid sets the outside dimensions. Cropping adapts to the actual space on each iPhone.
 

@@ -3,6 +3,18 @@ import SwiftUI
 import UIKit
 import WidgetKit
 
+private extension WidgetFamily {
+    var tileSize: TileSize {
+        switch self {
+        case .systemMedium: return .medium
+        case .systemLarge: return .large
+        case .accessoryCircular: return .lockCircle
+        case .accessoryRectangular: return .lockRectangle
+        default: return .small
+        }
+    }
+}
+
 struct SavedFrame: AppEntity {
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Saved frame")
     static var defaultQuery = SavedFrameQuery()
@@ -106,15 +118,7 @@ struct FrameProvider: AppIntentTimelineProvider {
         if let frame = configuration.frame {
             selected = pieces.first { $0.id == frame.id }
         } else {
-            let size: TileSize
-            switch family {
-            case .systemMedium: size = .medium
-            case .systemLarge: size = .large
-            case .accessoryCircular: size = .lockCircle
-            case .accessoryRectangular: size = .lockRectangle
-            default: size = .small
-            }
-            selected = pieces.first { $0.size == size } ?? pieces.first
+            selected = pieces.first { $0.size == family.tileSize } ?? pieces.first
         }
 
         guard let piece = selected else {
@@ -133,29 +137,43 @@ struct StillframeWidgetView: View {
     @Environment(\.widgetRenderingMode) private var renderingMode
     let entry: FrameEntry
 
-    private var isAccessory: Bool {
-        family == .accessoryCircular || family == .accessoryRectangular
+    private var style: FrameStyle {
+        (entry.piece?.frameStyle ?? .edge).resolved(for: family.tileSize)
     }
 
     var body: some View {
         GeometryReader { geometry in
             if let image = entry.image {
                 let canvas = geometry.size
-                let display = CropLayout.dimensions(image: image.size, canvas: canvas, zoom: entry.piece?.zoom ?? 1)
-                let offset = CropLayout.offset(display: display, canvas: canvas,
+                let size = family.tileSize
+                let aperture = style.aperture(in: canvas, size: size,
+                                              stripHeight: entry.piece?.stripHeight ?? FrameStyle.defaultStripHeight)
+                let display = CropLayout.dimensions(image: image.size, canvas: aperture, zoom: entry.piece?.zoom ?? 1)
+                let offset = CropLayout.offset(display: display, canvas: aperture,
                                                panX: entry.piece?.panX ?? 0, panY: entry.piece?.panY ?? 0)
+                // Home Screen edge-to-edge photos inherit the system's exact corner radius.
+                let mask = style == .edge && !size.isLockScreen
+                    ? AnyShape(Rectangle())
+                    : style.mask(size: size, aperture: aperture)
                 photo(image)
                     .frame(width: display.width, height: display.height)
-                    .position(x: canvas.width / 2 + offset.width, y: canvas.height / 2 + offset.height)
+                    .offset(offset)
+                    .frame(width: aperture.width, height: aperture.height)
+                    .clipShape(mask)
+                    .position(x: canvas.width / 2, y: canvas.height / 2)
             } else {
                 Color.clear
             }
         }
-        .clipShape(family == .accessoryCircular ? AnyShape(Circle()) : AnyShape(Rectangle()))
+        .clipped()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: entry.image == nil ? entry.caption : entry.piece?.name ?? entry.caption))
         .containerBackground(for: .widget) {
-            if isAccessory { Color.clear } else { Color.black }
+            if family.tileSize.isLockScreen {
+                Color.clear
+            } else {
+                style == .edge ? Color.black : Color(white: 0.12)
+            }
         }
         .widgetURL(entry.piece.flatMap { URL(string: "stillframe://piece/\($0.id.uuidString)") })
     }

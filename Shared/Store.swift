@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import SwiftUI
 import UIKit
 
 enum TileSize: String, Codable, CaseIterable {
@@ -28,6 +29,78 @@ enum TileSize: String, Codable, CaseIterable {
     }
 }
 
+enum FrameStyle: String, Codable, CaseIterable {
+    case edge, disc, pill, strip, softSquare
+
+    static let defaultStripHeight = 0.48
+    static let stripHeightRange = 0.28...0.75
+
+    var title: String {
+        switch self {
+        case .edge: return "Edge to edge"
+        case .disc: return "Circle"
+        case .pill: return "Pill"
+        case .strip: return "Strip"
+        case .softSquare: return "Soft square"
+        }
+    }
+
+    static func options(for size: TileSize) -> [FrameStyle] {
+        switch size {
+        case .small, .large: return [.edge, .disc]
+        case .medium, .lockRectangle: return [.edge, .pill, .strip]
+        case .lockCircle: return [.edge, .softSquare]
+        }
+    }
+
+    func resolved(for size: TileSize) -> FrameStyle {
+        Self.options(for: size).contains(self) ? self : .edge
+    }
+
+    /// Returns the centered photo area inside the system-assigned widget slot.
+    func aperture(in slot: CGSize, size: TileSize, stripHeight: Double) -> CGSize {
+        guard slot.width.isFinite, slot.width > 0, slot.height.isFinite, slot.height > 0 else { return .zero }
+        let side = min(slot.width, slot.height)
+        switch resolved(for: size) {
+        case .disc:
+            return CGSize(width: side, height: side)
+        case .softSquare:
+            let inscribed = side / CGFloat(2).squareRoot()
+            return CGSize(width: inscribed, height: inscribed)
+        case .strip:
+            let range = Self.stripHeightRange
+            let height = stripHeight.isFinite ? min(range.upperBound, max(range.lowerBound, stripHeight)) : Self.defaultStripHeight
+            return CGSize(width: slot.width, height: slot.height * CGFloat(height))
+        case .edge where size == .lockCircle:
+            return CGSize(width: side, height: side)
+        case .edge, .pill:
+            return slot
+        }
+    }
+
+    func mask(size: TileSize, aperture: CGSize) -> AnyShape {
+        let side = min(aperture.width, aperture.height)
+        switch resolved(for: size) {
+        case .disc:
+            return AnyShape(Circle())
+        case .pill:
+            return AnyShape(Capsule())
+        case .strip:
+            return AnyShape(RoundedRectangle(cornerRadius: side * 0.10, style: .continuous))
+        case .softSquare:
+            return AnyShape(RoundedRectangle(cornerRadius: side * 0.18, style: .continuous))
+        case .edge:
+            switch size {
+            case .lockCircle: return AnyShape(Circle())
+            case .lockRectangle: return AnyShape(Rectangle())
+            case .small, .medium, .large:
+                let radius = side * (size == .large ? 0.065 : 0.14)
+                return AnyShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+            }
+        }
+    }
+}
+
 struct Piece: Identifiable, Codable, Hashable {
     var id: UUID
     var name: String
@@ -37,6 +110,8 @@ struct Piece: Identifiable, Codable, Hashable {
     var panY: Double
     var frameIndex: Int
     var isGIF: Bool
+    var frameStyle: FrameStyle? = nil
+    var stripHeight: Double? = nil
 }
 
 private enum LibraryError: LocalizedError {

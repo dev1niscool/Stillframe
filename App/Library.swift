@@ -413,14 +413,6 @@ private struct LibraryThumbnail: View {
     let revision: UUID
     @State private var poster: UIImage?
 
-    private var thumbnailMask: AnyShape {
-        switch piece.size {
-        case .lockCircle: return AnyShape(Circle())
-        case .lockRectangle: return AnyShape(Rectangle())
-        default: return AnyShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        }
-    }
-
     var body: some View {
         LibraryInk.panel.aspectRatio(1, contentMode: .fit)
             .overlay {
@@ -430,21 +422,29 @@ private struct LibraryThumbnail: View {
                     let width = min(available.width, available.height * piece.size.ratio)
                     let height = width / piece.size.ratio
                     let canvas = CGSize(width: width, height: height)
+                    let style = (piece.frameStyle ?? .edge).resolved(for: piece.size)
+                    let aperture = style.aperture(in: canvas, size: piece.size, stripHeight: piece.stripHeight ?? FrameStyle.defaultStripHeight)
                     Group {
                         if let poster {
-                            let display = CropLayout.dimensions(image: poster.size, canvas: canvas, zoom: piece.zoom)
-                            let offset = CropLayout.offset(display: display, canvas: canvas, panX: piece.panX, panY: piece.panY)
+                            let display = CropLayout.dimensions(image: poster.size, canvas: aperture, zoom: piece.zoom)
+                            let offset = CropLayout.offset(display: display, canvas: aperture, panX: piece.panX, panY: piece.panY)
                             Image(uiImage: poster).resizable()
                                 .frame(width: display.width, height: display.height)
-                                .position(x: width / 2 + offset.width, y: height / 2 + offset.height)
+                                .position(x: aperture.width / 2 + offset.width, y: aperture.height / 2 + offset.height)
                         } else {
                             Image(systemName: "photo").foregroundStyle(LibraryInk.muted)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                         }
                     }
-                    .frame(width: width, height: height)
+                    .frame(width: aperture.width, height: aperture.height)
+                    .clipShape(style.mask(size: piece.size, aperture: aperture))
                     .saturation(piece.size.isLockScreen ? 0 : 1)
-                    .clipShape(thumbnailMask)
+                    .frame(width: width, height: height)
+                    .background {
+                        if piece.size.isLockScreen { Color.clear }
+                        else { style == .edge ? Color.black : Color(white: 0.12) }
+                    }
+                    .clipShape(FrameStyle.edge.mask(size: piece.size, aperture: canvas))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
@@ -476,9 +476,10 @@ private struct WidgetGuide: View {
                 Text("Add a widget")
                     .font(.system(.largeTitle, design: .serif))
                     .accessibilityAddTraits(.isHeader)
-                step("Save your frame", "Import a photo or GIF, choose a shape, then drag and pinch to compose it. Save the frame with a name you’ll recognize.")
+                step("Save your frame", "Import a photo or GIF. Choose the widget size and image shape, then drag and pinch to compose it. For a strip, adjust its height before saving.")
                 step("Home Screen", "Touch and hold the Home Screen. Tap + or Edit → Add Widget and search for Stillframe. Swipe to Small, Medium or Large, then tap Add Widget. Touch and hold the placed widget and choose Edit Widget to select your frame.")
                 step("Lock Screen", "Touch and hold the unlocked Lock Screen, tap Customize, then Lock Screen. Tap the widget area below the clock, choose Stillframe and add the circle or rectangle. Close the gallery and tap the placed widget to select your frame. Tap Done to save. iOS adjusts the tint to your Lock Screen.")
+                step("Match the shape to the slot", "On the Home Screen, use Small or Large for a circle and Medium for a pill or strip. On the Lock Screen, place a soft square in the circle slot and a pill or strip in the rectangle slot. Choose the same size you used in the editor.")
                 Divider()
                 Text("GIFs play in the editor. Your widget shows the frame you select. Turn on Slow GIF slideshow in the widget’s settings to cycle through up to four moments as iOS refreshes it.")
                     .font(.footnote)

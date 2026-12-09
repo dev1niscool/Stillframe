@@ -41,6 +41,7 @@ struct Editor: View {
                         .accessibilityAddTraits(.isHeader)
                     preview
                     sizeControl
+                    silhouetteControl
                     zoomControl
                     if let source, source.count > 1 {
                         Divider()
@@ -98,15 +99,26 @@ struct Editor: View {
         VStack(spacing: 10) {
             GeometryReader { geometry in
                 let ratio = piece.size.ratio
-                let width = min(geometry.size.width - 28, (geometry.size.height - 28) * ratio)
+                let width = max(0, min(geometry.size.width - 28, (geometry.size.height - 28) * ratio))
                 let height = width / ratio
+                let slot = CGSize(width: width, height: height)
+                let aperture = style.aperture(in: slot, size: piece.size, stripHeight: stripHeight)
+                let slotShape = FrameStyle.edge.mask(size: piece.size, aperture: slot)
                 ZStack {
                     RoundedRectangle(cornerRadius: 18)
-                        .fill(Color(white: 0.12))
+                        .fill(Color(white: 0.16))
                     if let frame {
-                        CropCanvas(frame: frame, size: piece.size, zoom: $piece.zoom, panX: $piece.panX,
-                                   panY: $piece.panY, maxZoom: maxZoom)
-                            .frame(width: width, height: height)
+                        ZStack {
+                            if !piece.size.isLockScreen {
+                                slotShape.fill(Color(white: 31.0 / 255.0))
+                                    .accessibilityHidden(true)
+                            }
+                            CropCanvas(frame: frame, size: piece.size, style: style, zoom: $piece.zoom,
+                                       panX: $piece.panX, panY: $piece.panY, maxZoom: maxZoom)
+                                .frame(width: aperture.width, height: aperture.height)
+                        }
+                        .frame(width: width, height: height)
+                        .clipShape(slotShape)
                     } else if previewFailed {
                         Label("Preview unavailable", systemImage: "photo")
                             .foregroundStyle(.secondary)
@@ -137,7 +149,7 @@ struct Editor: View {
             caption("Placement")
             Picker("Placement", selection: Binding(get: { piece.size.isLockScreen }, set: { lockScreen in
                 if piece.size.isLockScreen { lastLockSize = piece.size } else { lastHomeSize = piece.size }
-                piece.size = lockScreen ? lastLockSize : lastHomeSize
+                selectSize(lockScreen ? lastLockSize : lastHomeSize)
             })) {
                 Text("Home Screen").tag(false)
                 Text("Lock Screen").tag(true)
@@ -148,7 +160,7 @@ struct Editor: View {
                 ForEach(TileSize.allCases.filter { $0.isLockScreen == piece.size.isLockScreen }, id: \.self) { size in
                     let selected = size == piece.size
                     Button {
-                        piece.size = size
+                        selectSize(size)
                     } label: {
                         VStack(spacing: 7) {
                             widgetGlyph(size)
@@ -185,6 +197,73 @@ struct Editor: View {
         .accessibilityHidden(true)
     }
 
+    private var style: FrameStyle { (piece.frameStyle ?? .edge).resolved(for: piece.size) }
+
+    private var stripHeight: Double {
+        let value = piece.stripHeight ?? FrameStyle.defaultStripHeight
+        let range = FrameStyle.stripHeightRange
+        return value.isFinite ? min(range.upperBound, max(range.lowerBound, value)) : FrameStyle.defaultStripHeight
+    }
+
+    private func selectSize(_ size: TileSize) {
+        let newStyle = style.resolved(for: size)
+        piece.size = size
+        piece.frameStyle = newStyle
+    }
+
+    private var silhouetteControl: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            caption("Silhouette")
+            HStack(spacing: 6) {
+                ForEach(FrameStyle.options(for: piece.size), id: \.self) { choice in
+                    let selected = choice == style
+                    Button {
+                        piece.frameStyle = choice
+                    } label: {
+                        VStack(spacing: 5) {
+                            silhouetteGlyph(choice)
+                            Text(choice.title).font(.footnote.weight(.medium))
+                        }
+                        .padding(.vertical, 5)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .foregroundStyle(selected ? marigold : paper)
+                        .background(selected ? marigold.opacity(0.09) : .white.opacity(0.045),
+                                    in: RoundedRectangle(cornerRadius: 9))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 9)
+                                .stroke(selected ? marigold.opacity(0.8) : .white.opacity(0.10))
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(choice.title + " silhouette")
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                }
+            }
+            if style == .strip {
+                HStack {
+                    Text("Strip height").font(.footnote)
+                    Slider(value: Binding(get: { stripHeight }, set: { piece.stripHeight = $0 }),
+                           in: FrameStyle.stripHeightRange, step: 0.01)
+                        .accessibilityLabel("Strip height")
+                        .accessibilityValue(stripHeight.formatted(.percent))
+                    Text(stripHeight.formatted(.percent))
+                        .font(.system(.caption, design: .monospaced))
+                        .frame(minWidth: 36, alignment: .trailing)
+                }
+            }
+        }
+    }
+
+    private func silhouetteGlyph(_ choice: FrameStyle) -> some View {
+        let slot = CGSize(width: 16 * piece.size.ratio, height: 16)
+        let aperture = choice.aperture(in: slot, size: piece.size, stripHeight: stripHeight)
+        return choice.mask(size: piece.size, aperture: aperture)
+            .fill()
+            .frame(width: aperture.width, height: aperture.height)
+            .frame(width: slot.width, height: slot.height)
+            .accessibilityHidden(true)
+    }
+
     private var zoomControl: some View {
         VStack(spacing: 2) {
             HStack {
@@ -205,7 +284,8 @@ struct Editor: View {
                 .accessibilityLabel("Crop zoom")
             if let frame {
                 DisclosureGroup("Fine adjustment", isExpanded: $showFineAdjustment) {
-                    let reference = CGSize(width: piece.size.ratio * 100, height: 100)
+                    let slot = CGSize(width: piece.size.ratio * 100, height: 100)
+                    let reference = style.aperture(in: slot, size: piece.size, stripHeight: stripHeight)
                     let display = CropLayout.dimensions(image: frame.size, canvas: reference, zoom: piece.zoom)
                     adjustment("Horizontal", value: $piece.panX, available: display.width > reference.width + 0.01)
                     adjustment("Vertical", value: $piece.panY, available: display.height > reference.height + 0.01)
@@ -332,6 +412,8 @@ struct Editor: View {
         }
         var result = piece
         result.name = result.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        result.frameStyle = style
+        result.stripHeight = stripHeight
         let savedPiece = result
         let input = media
         isSaving = true
@@ -360,23 +442,17 @@ private struct FrameRequest: Equatable {
 private struct CropCanvas: View {
     let frame: UIImage
     let size: TileSize
+    let style: FrameStyle
     @Binding var zoom: Double
     @Binding var panX: Double
     @Binding var panY: Double
     let maxZoom: Double
     @State private var interacting = false
 
-    private var maskShape: AnyShape {
-        switch size {
-        case .lockCircle: return AnyShape(Circle())
-        case .lockRectangle: return AnyShape(Rectangle())
-        default: return AnyShape(RoundedRectangle(cornerRadius: 21, style: .continuous))
-        }
-    }
-
     var body: some View {
         GeometryReader { proxy in
             let canvas = proxy.size
+            let maskShape = style.mask(size: size, aperture: canvas)
             let display = CropLayout.dimensions(image: frame.size, canvas: canvas, zoom: zoom)
             let offset = CropLayout.offset(display: display, canvas: canvas, panX: panX, panY: panY)
             ZStack {
