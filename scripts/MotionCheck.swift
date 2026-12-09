@@ -1,6 +1,7 @@
 // Run on the iOS Simulator with scripts/check-motion.sh.
 import AppIntents
 import CoreGraphics
+import Darwin
 import Foundation
 import ImageIO
 import UIKit
@@ -21,7 +22,7 @@ private func require(_ condition: Bool, _ reason: String) throws {
 // larger than the motion cache's pixel bound, and the whole GIF exceeds 1.5s.
 private func fixture() throws -> Data {
     let bytes = NSMutableData()
-    guard let writer = CGImageDestinationCreateWithData(bytes, UTType.gif.identifier as CFString, 12, nil),
+    guard let writer = CGImageDestinationCreateWithData(bytes as CFMutableData, UTType.gif.identifier as CFString, 12, nil),
           let surface = CGContext(data: nil, width: 480, height: 240, bitsPerComponent: 8, bytesPerRow: 0,
                                   space: CGColorSpaceCreateDeviceRGB(),
                                   bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else {
@@ -53,6 +54,13 @@ private func rgb(_ image: UIImage?) throws -> Int {
         surface.draw(cg, in: CGRect(x: 0, y: 0, width: 1, height: 1))
     }
     return Int(pixel[0]) << 16 | Int(pixel[1]) << 8 | Int(pixel[2])
+}
+
+private func sameColor(_ lhs: Int, _ rhs: Int) -> Bool {
+    // A PNG color-space round trip can shift a component by a rounding unit.
+    [0, 8, 16].allSatisfy { shift in
+        abs(((lhs >> shift) & 255) - ((rhs >> shift) & 255)) <= 3
+    }
 }
 
 @main
@@ -89,7 +97,7 @@ private enum MotionCheck {
                     "Frame times must increase")
         let sampledColors = try clip.images.map { try rgb($0) }
         try require(Set(sampledColors).count == sampledColors.count, "Motion cache repeats a frame")
-        try require(sampledColors.first == colors[piece.frameIndex], "Clip starts on the wrong poster")
+        try require(sameColor(sampledColors[0], colors[piece.frameIndex]), "Clip starts on the wrong poster")
         for (image, start) in zip(clip.images, clip.starts) {
             try require(max(image.size.width, image.size.height) <= 320 && start < clip.duration,
                         "Motion frame exceeds its pixel or time limit")
@@ -99,7 +107,7 @@ private enum MotionCheck {
                 index = (index + 1) % source.count
                 boundary += source.duration(at: index)
             }
-            try require(try rgb(image) == colors[index], "Wrong source frame at \(start)s")
+            try require(sameColor(try rgb(image), colors[index]), "Wrong source frame at \(start)s")
         }
 
         var configuration = ChooseFrameIntent()
@@ -109,6 +117,7 @@ private enum MotionCheck {
         try require(configuration.tapForMotion, "New GIF widgets should enable tap for motion")
         guard let ready = entries().first else { throw Failure("Missing widget timeline") }
         try require(ready.motion?.images.count == clip.images.count && !ready.phase, "Missing initial motion entry")
+        try require(sameColor(try rgb(ready.image), colors[piece.frameIndex]), "Wrong widget poster")
         for expectedPhase in [true, false] {
             _ = try await PlayFrameMotionIntent(id: piece.id).perform()
             try require(Vault.motionPhase(piece.id) == expectedPhase && entries().first?.phase == expectedPhase,
@@ -121,5 +130,18 @@ private enum MotionCheck {
 
         configuration.tapForMotion = false
         try require(entries().allSatisfy { $0.motion == nil }, "Motion stayed loaded after opting out")
+
+        var still = piece
+        still.id = UUID()
+        still.isGIF = false
+        still.frameIndex = 0
+        guard let png = clip.images.first?.pngData() else { throw Failure("Missing still fixture") }
+        try Vault.save(still, media: png)
+        defer { try? Vault.delete(still.id) }
+        configuration.frame = SavedFrame(still)
+        configuration.tapForMotion = true
+        let stillEntries = entries()
+        try require(stillEntries.count == 1 && stillEntries[0].motion == nil && stillEntries[0].image != nil,
+                    "A photograph should publish one static entry")
     }
 }

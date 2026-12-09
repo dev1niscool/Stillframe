@@ -273,6 +273,7 @@ struct StillframeWidgetView: View {
         let offset = CropLayout.offset(display: display, canvas: aperture,
                                        panX: entry.piece?.panX ?? 0, panY: entry.piece?.panY ?? 0)
         return photo(image)
+            .contentTransition(.identity)
             .frame(width: display.width, height: display.height)
             .offset(offset)
             .frame(width: aperture.width, height: aperture.height)
