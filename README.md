@@ -1,1 +1,37 @@
 # Stillframe
+
+Turn a photo or GIF into a small square, a wide medium widget, or a large Home Screen widget on iPhone. Each widget can show a different saved crop. Imports and edits are stored on the device.
+
+## Install on your iPhone with Xcode
+
+You’ll need an iPhone running iOS 17 or later, a Mac with Xcode 16 or later that supports your phone’s iOS version, and an Apple signing team that can provision App Groups. The app and its widget extension use a shared container for your media.
+
+1. Unzip the project and open `Stillframe.xcodeproj`.
+2. Under **Xcode → Settings → Accounts**, sign in with your Apple account.
+3. Open `Config/Signing.xcconfig`. Set `APP_ID` to a unique reverse-domain identifier such as `net.yourname.stillframe`. Set `DEVELOPMENT_TEAM` to your Apple team ID, or choose your team under **Signing & Capabilities** for both the **Stillframe** and **StillframeWidget** targets.
+4. Check that both targets use automatic signing and the same App Group, such as `group.net.yourname.stillframe`. The project derives both bundle identifiers and the group from `APP_ID`. If signing reports an unavailable group, enable that group for both identifiers in your Apple Developer account and refresh the provisioning profiles.
+5. Connect your unlocked iPhone to the Mac and trust the connection. Select the **Stillframe** scheme and your iPhone as the run destination. Choose **Product → Run**. Enable **Developer Mode** under **Settings → Privacy & Security** on the iPhone if prompted, then restart and confirm.
+
+To export a signed IPA for a registered device, select a generic iOS device destination in Xcode, choose **Product → Archive**, then **Distribute App** in Organizer. Select a development/debugging or ad hoc distribution method for your team, include the registered iPhone, and export. Both the app and the embedded extension need profiles authorizing the same App Group.
+
+## Make and place a widget
+
+1. Open Stillframe and import a photo or GIF from Photos or Files. Choose **Medium** for the rectangle that spans a row.
+2. Drag to move the image, pinch or use the zoom slider to fill the preview, then give the composition a name. For GIFs, pause playback or scrub to the frame you want. Save.
+3. Touch and hold an empty part of your Home Screen. Tap **Edit → Add Widget** (or **+** on iOS 17). Search for **Stillframe**, swipe to your size and tap **Add Widget**.
+4. Touch and hold the widget, choose **Edit Widget**, then select your saved frame. For a GIF, enable **Slow GIF slideshow** to cycle through up to four sampled frames at roughly 15-minute intervals. iOS controls when timeline changes appear.
+5. Tap the widget to reopen its editor. You can add several Stillframe widgets and configure each separately.
+
+GIFs play at animation speed inside the app. On the Home Screen, WidgetKit displays the chosen still frame or the optional slow slideshow. The Home Screen grid sets the outside dimensions. Cropping adapts to the actual space on each iPhone.
+
+## Build an unsigned IPA
+
+On a Mac with Xcode selected as the active developer directory, run this command from the project folder.
+
+```sh
+./scripts/unsigned-ipa.sh
+```
+
+The script writes `build/Stillframe-unsigned.ipa`. For a hosted build, put the contents of this folder at the root of your own GitHub repository, including the hidden `.github` folder. In **Actions → Build Stillframe → Run workflow**, run the job and download its artifact. Extract the IPA from the artifact ZIP.
+
+An unsigned IPA needs signing before iOS will install it. Use a signing setup that includes the embedded widget extension and preserves the matching App Group in both profiles. The Xcode installation above provisions both together.

@@ -1,0 +1,485 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		1FAB5FE61D18EB9BB6887093 /* Library.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 79E177ED0726B0BF9E939F8A /* Library.swift */;
+		};
+		570F175E941BFDD54D84A08D /* Editor.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = F3F4A1AEA3865CDE7D590070 /* Editor.swift */;
+		};
+		3C9112C063780D39070E4AD7 /* Store.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 1A8CE73BDECF117418679045 /* Store.swift */;
+		};
+		23DBAAF9C461FC7D6DFEBCF3 /* Media.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 51AD2BC7A14287903FCCD0B0 /* Media.swift */;
+		};
+		FBE172A63A5984EFBB0F0C84 /* Assets.xcassets in Resources */ = {
+			isa = PBXBuildFile;
+			fileRef = B16B6325BA8F1CFBCC279108 /* Assets.xcassets */;
+		};
+		03331344250802C31EC6DA5A /* StillframeWidget.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 869F13AE26BF029434B1C1BE /* StillframeWidget.swift */;
+		};
+		3903646E54408309B77BE0DB /* Store.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 1A8CE73BDECF117418679045 /* Store.swift */;
+		};
+		9CAC91D5305B3CFE09A7640E /* Media.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 51AD2BC7A14287903FCCD0B0 /* Media.swift */;
+		};
+		AE9ECD1CAD8F6A50DF3A6080 /* StillframeWidget.appex in Embed App Extensions */ = {
+			isa = PBXBuildFile;
+			fileRef = 9DC4F26BD8E52F54F4D504B8 /* StillframeWidget.appex */;
+			settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); };
+		};
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		1241936D4DD3AAD68FE7BFBD /* proxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 985959785319747668373CC6 /* Project */;
+			proxyType = 1;
+			remoteGlobalIDString = C0D6B7226AFBC31F18AC0305;
+			remoteInfo = StillframeWidget;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		221D6A4994C8615BA21E1540 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				AE9ECD1CAD8F6A50DF3A6080 /* StillframeWidget.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		F3F4A1AEA3865CDE7D590070 /* Editor.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Editor.swift";
+			sourceTree = "<group>";
+		};
+		79E177ED0726B0BF9E939F8A /* Library.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Library.swift";
+			sourceTree = "<group>";
+		};
+		B16B6325BA8F1CFBCC279108 /* Assets.xcassets */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder.assetcatalog;
+			path = "Assets.xcassets";
+			sourceTree = "<group>";
+		};
+		1A8CE73BDECF117418679045 /* Store.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Store.swift";
+			sourceTree = "<group>";
+		};
+		51AD2BC7A14287903FCCD0B0 /* Media.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Media.swift";
+			sourceTree = "<group>";
+		};
+		869F13AE26BF029434B1C1BE /* StillframeWidget.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "StillframeWidget.swift";
+			sourceTree = "<group>";
+		};
+		9F1C542B10A779EB6C6C5E71 /* App-Info.plist */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			path = "App-Info.plist";
+			sourceTree = "<group>";
+		};
+		E348067D58B0F2793A24D309 /* Widget-Info.plist */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			path = "Widget-Info.plist";
+			sourceTree = "<group>";
+		};
+		66975BE70A32206C29426C67 /* Stillframe.entitlements */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.entitlements;
+			path = "Stillframe.entitlements";
+			sourceTree = "<group>";
+		};
+		811A77D4C417876477335792 /* Signing.xcconfig */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.xcconfig;
+			path = "Signing.xcconfig";
+			sourceTree = "<group>";
+		};
+		D2769661EC8CC7AEDD75E0B7 /* Stillframe.app */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = Stillframe.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		9DC4F26BD8E52F54F4D504B8 /* StillframeWidget.appex */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.app-extension;
+			includeInIndex = 0;
+			path = StillframeWidget.appex;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		0B68A7DD1D0C972DDAEDE37E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		575056431A5A2E22AA5F0C9A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0D04BFEB7D64B71C74FC925C /* App */ = {
+			isa = PBXGroup;
+			children = (
+				F3F4A1AEA3865CDE7D590070 /* Editor.swift */,
+				79E177ED0726B0BF9E939F8A /* Library.swift */,
+				B16B6325BA8F1CFBCC279108 /* Assets.xcassets */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		E3C4B39D6D5013477C98CD58 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				1A8CE73BDECF117418679045 /* Store.swift */,
+				51AD2BC7A14287903FCCD0B0 /* Media.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		7DD7A28C2FF9E308ABC831E0 /* Widget */ = {
+			isa = PBXGroup;
+			children = (
+				869F13AE26BF029434B1C1BE /* StillframeWidget.swift */,
+			);
+			path = Widget;
+			sourceTree = "<group>";
+		};
+		87E89ABB4C1C551FE08D355D /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				9F1C542B10A779EB6C6C5E71 /* App-Info.plist */,
+				E348067D58B0F2793A24D309 /* Widget-Info.plist */,
+				66975BE70A32206C29426C67 /* Stillframe.entitlements */,
+				811A77D4C417876477335792 /* Signing.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		4EDC8BFAFC6BD936B849F38C /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D2769661EC8CC7AEDD75E0B7 /* Stillframe.app */,
+				9DC4F26BD8E52F54F4D504B8 /* StillframeWidget.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		40330AC15B9B4360CF36A5DF /* Main group */ = {
+			isa = PBXGroup;
+			children = (
+				0D04BFEB7D64B71C74FC925C /* App */,
+				E3C4B39D6D5013477C98CD58 /* Shared */,
+				7DD7A28C2FF9E308ABC831E0 /* Widget */,
+				87E89ABB4C1C551FE08D355D /* Config */,
+				4EDC8BFAFC6BD936B849F38C /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		9CA9B03A5134C25C2ECE075D /* Stillframe */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 24A125C2929037F0DAAB5EC6 /* Build configuration list for Stillframe */;
+			buildPhases = (
+				38033B084D7A1B9377FCE4BB /* Sources */,
+				0B68A7DD1D0C972DDAEDE37E /* Frameworks */,
+				85692CD66A89FA33E5BF4487 /* Resources */,
+				221D6A4994C8615BA21E1540 /* Embed App Extensions */,
+			);
+			buildRules = ();
+			dependencies = (
+				07050FAB779AB5DF4733AAFE /* Widget dependency */,
+			);
+			name = Stillframe;
+			productName = Stillframe;
+			productReference = D2769661EC8CC7AEDD75E0B7 /* Stillframe.app */;
+			productType = "com.apple.product-type.application";
+		};
+		C0D6B7226AFBC31F18AC0305 /* StillframeWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 223FDDEB815C8FA70A9E8154 /* Build configuration list for StillframeWidget */;
+			buildPhases = (
+				9B1C7C593211A37F2AD26150 /* Sources */,
+				575056431A5A2E22AA5F0C9A /* Frameworks */,
+				275706B7F77306E3F6B768A1 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = StillframeWidget;
+			productName = StillframeWidget;
+			productReference = 9DC4F26BD8E52F54F4D504B8 /* StillframeWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		985959785319747668373CC6 /* Project */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					9CA9B03A5134C25C2ECE075D = { CreatedOnToolsVersion = 16.0; SystemCapabilities = { com.apple.ApplicationGroups.iOS = { enabled = 1; }; }; };
+					C0D6B7226AFBC31F18AC0305 = { CreatedOnToolsVersion = 16.0; SystemCapabilities = { com.apple.ApplicationGroups.iOS = { enabled = 1; }; }; };
+				};
+			};
+			buildConfigurationList = 705068679A71229023862F08 /* Build configuration list for Project */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base, );
+			mainGroup = 40330AC15B9B4360CF36A5DF /* Main group */;
+			productRefGroup = 4EDC8BFAFC6BD936B849F38C /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				9CA9B03A5134C25C2ECE075D /* Stillframe */,
+				C0D6B7226AFBC31F18AC0305 /* StillframeWidget */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		85692CD66A89FA33E5BF4487 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FBE172A63A5984EFBB0F0C84 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		275706B7F77306E3F6B768A1 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		38033B084D7A1B9377FCE4BB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1FAB5FE61D18EB9BB6887093 /* Library.swift in Sources */,
+				570F175E941BFDD54D84A08D /* Editor.swift in Sources */,
+				3C9112C063780D39070E4AD7 /* Store.swift in Sources */,
+				23DBAAF9C461FC7D6DFEBCF3 /* Media.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9B1C7C593211A37F2AD26150 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				03331344250802C31EC6DA5A /* StillframeWidget.swift in Sources */,
+				3903646E54408309B77BE0DB /* Store.swift in Sources */,
+				9CAC91D5305B3CFE09A7640E /* Media.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		07050FAB779AB5DF4733AAFE /* Widget dependency */ = {
+			isa = PBXTargetDependency;
+			target = C0D6B7226AFBC31F18AC0305 /* StillframeWidget */;
+			targetProxy = 1241936D4DD3AAD68FE7BFBD /* proxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		653F00C218B171A375DB131B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 811A77D4C417876477335792 /* Signing.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = "NO";
+				CLANG_ENABLE_MODULES = "YES";
+				CLANG_ENABLE_OBJC_ARC = "YES";
+				COPY_PHASE_STRIP = "NO";
+				CURRENT_PROJECT_VERSION = "1";
+				DEBUG_INFORMATION_FORMAT = "dwarf";
+				ENABLE_TESTABILITY = "YES";
+				ENABLE_USER_SCRIPT_SANDBOXING = "YES";
+				IPHONEOS_DEPLOYMENT_TARGET = "17.0";
+				MARKETING_VERSION = "1.0";
+				ONLY_ACTIVE_ARCH = "YES";
+				SDKROOT = "iphoneos";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = "5.0";
+				TARGETED_DEVICE_FAMILY = "1";
+			};
+			name = Debug;
+		};
+		C6E4775ECDD79062F35351BF /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 811A77D4C417876477335792 /* Signing.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = "NO";
+				CLANG_ENABLE_MODULES = "YES";
+				CLANG_ENABLE_OBJC_ARC = "YES";
+				COPY_PHASE_STRIP = "NO";
+				CURRENT_PROJECT_VERSION = "1";
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_USER_SCRIPT_SANDBOXING = "YES";
+				IPHONEOS_DEPLOYMENT_TARGET = "17.0";
+				MARKETING_VERSION = "1.0";
+				SDKROOT = "iphoneos";
+				SWIFT_COMPILATION_MODE = "wholemodule";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = "5.0";
+				TARGETED_DEVICE_FAMILY = "1";
+				VALIDATE_PRODUCT = "YES";
+			};
+			name = Release;
+		};
+		D1EFB382D2202976142AC7B2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon";
+				CODE_SIGN_ENTITLEMENTS = "Config/Stillframe.entitlements";
+				CODE_SIGN_STYLE = "Automatic";
+				GENERATE_INFOPLIST_FILE = "NO";
+				INFOPLIST_FILE = "Config/App-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = "NO";
+			};
+			name = Debug;
+		};
+		13C1A270B2D0BA4C4313E942 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon";
+				CODE_SIGN_ENTITLEMENTS = "Config/Stillframe.entitlements";
+				CODE_SIGN_STYLE = "Automatic";
+				GENERATE_INFOPLIST_FILE = "NO";
+				INFOPLIST_FILE = "Config/App-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = "NO";
+			};
+			name = Release;
+		};
+		76DC612AF3CC106CB0BD061D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = "YES";
+				CODE_SIGN_ENTITLEMENTS = "Config/Stillframe.entitlements";
+				CODE_SIGN_STYLE = "Automatic";
+				GENERATE_INFOPLIST_FILE = "NO";
+				INFOPLIST_FILE = "Config/Widget-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID).widget";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = "YES";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = "NO";
+			};
+			name = Debug;
+		};
+		EE818A400ED4824B432523D5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = "YES";
+				CODE_SIGN_ENTITLEMENTS = "Config/Stillframe.entitlements";
+				CODE_SIGN_STYLE = "Automatic";
+				GENERATE_INFOPLIST_FILE = "NO";
+				INFOPLIST_FILE = "Config/Widget-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID).widget";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = "YES";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = "NO";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		705068679A71229023862F08 /* Build configuration list for Project */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				653F00C218B171A375DB131B /* Debug */,
+				C6E4775ECDD79062F35351BF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		24A125C2929037F0DAAB5EC6 /* Build configuration list for Stillframe */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D1EFB382D2202976142AC7B2 /* Debug */,
+				13C1A270B2D0BA4C4313E942 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		223FDDEB815C8FA70A9E8154 /* Build configuration list for StillframeWidget */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				76DC612AF3CC106CB0BD061D /* Debug */,
+				EE818A400ED4824B432523D5 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 985959785319747668373CC6 /* Project */;
+}

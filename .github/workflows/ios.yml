@@ -1,0 +1,27 @@
+name: Build Stillframe
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build for the iPhone simulator
+        run: |
+          xcodebuild -project Stillframe.xcodeproj -scheme Stillframe \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build
+      - name: Package unsigned device IPA
+        run: ./scripts/unsigned-ipa.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Stillframe-unsigned
+          path: build/Stillframe-unsigned.ipa
+          if-no-files-found: error

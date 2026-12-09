@@ -1,0 +1,4 @@
+// Choose a unique identifier before signing. Both targets and their App Group use it.
+APP_ID = com.example.stillframe
+// Set your Apple Developer team ID here, or select your team in Xcode for both targets.
+DEVELOPMENT_TEAM =
