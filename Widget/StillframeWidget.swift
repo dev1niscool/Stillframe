@@ -52,7 +52,11 @@ struct FrameEntry: TimelineEntry {
     let image: UIImage?
     let caption: String
 
-    static let sample = FrameEntry(date: .now, piece: nil, image: nil, caption: "Photo & GIF frames")
+    static var sample: FrameEntry {
+        let image = Bundle.main.url(forResource: "darkroom", withExtension: "jpg")
+            .flatMap { UIImage(contentsOfFile: $0.path) }
+        return FrameEntry(date: .now, piece: nil, image: image, caption: "Example photo")
+    }
 }
 
 struct FrameProvider: AppIntentTimelineProvider {
@@ -60,7 +64,11 @@ struct FrameProvider: AppIntentTimelineProvider {
 
     func snapshot(for configuration: ChooseFrameIntent, in context: Context) async -> FrameEntry {
         let entry = load(configuration, family: context.family)
-        return context.isPreview && entry.image == nil ? .sample : entry
+        if context.isPreview && entry.image == nil {
+            let sample = FrameEntry.sample
+            if sample.image != nil { return sample }
+        }
+        return entry
     }
 
     func timeline(for configuration: ChooseFrameIntent, in context: Context) async -> Timeline<FrameEntry> {
@@ -131,10 +139,11 @@ struct StillframeWidgetView: View {
 
     var body: some View {
         GeometryReader { geometry in
-            if let piece = entry.piece, let image = entry.image {
+            if let image = entry.image {
                 let canvas = geometry.size
-                let display = CropLayout.dimensions(image: image.size, canvas: canvas, zoom: piece.zoom)
-                let offset = CropLayout.offset(display: display, canvas: canvas, panX: piece.panX, panY: piece.panY)
+                let display = CropLayout.dimensions(image: image.size, canvas: canvas, zoom: entry.piece?.zoom ?? 1)
+                let offset = CropLayout.offset(display: display, canvas: canvas,
+                                               panX: entry.piece?.panX ?? 0, panY: entry.piece?.panY ?? 0)
                 photo(image)
                     .frame(width: display.width, height: display.height)
                     .position(x: canvas.width / 2 + offset.width, y: canvas.height / 2 + offset.height)
@@ -144,7 +153,7 @@ struct StillframeWidgetView: View {
         }
         .clipShape(family == .accessoryCircular ? AnyShape(Circle()) : AnyShape(Rectangle()))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: entry.image == nil ? entry.caption : entry.piece?.name ?? "Frame"))
+        .accessibilityLabel(Text(verbatim: entry.image == nil ? entry.caption : entry.piece?.name ?? entry.caption))
         .containerBackground(for: .widget) {
             if isAccessory { Color.clear } else { Color.black }
         }
