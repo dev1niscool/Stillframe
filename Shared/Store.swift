@@ -120,35 +120,48 @@ struct MotionClip {
     let duration: Double
 }
 
+private enum ClipKind: CaseIterable {
+    case tap, loop
+
+    var frameLimit: Int { self == .tap ? 8 : 16 }
+    var durationLimit: Double { self == .tap ? 1.5 : 2 }
+}
+
 private struct EncodedClip: Codable {
+    private typealias Frame = (index: Int, start: Double)
+
     let images: [Data]
     let starts: [Double]
     let duration: Double
 
-    static let maximumFrames = 8
-    static let maximumDuration = 1.5
-    static let maximumPixel = 320
+    private static let maximumPixel = 320
 
-    static func make(from source: FrameSource, startingAt index: Int) throws -> EncodedClip? {
+    static func make(_ kind: ClipKind, from source: FrameSource, startingAt index: Int) throws -> EncodedClip? {
         guard source.isGIF, source.count > 1 else { return nil }
-        var frames: [(index: Int, start: Double)] = []
+        let first = min(max(index, 0), source.count - 1)
+        let limit = kind == .tap ? min(150, source.count) : min(1024, source.count)
+        var frames: [Frame] = []
         var elapsed = 0.0
-        var frame = min(max(index, 0), source.count - 1)
-        // Metadata only. FrameSource supplies a minimum delay of 11 ms.
-        for _ in 0..<min(150, source.count) {
-            guard elapsed < maximumDuration - 0.000_001 else { break }
+        for step in 0..<limit {
+            if kind == .tap, elapsed >= kind.durationLimit - 0.000_001 { break }
+            // For very long loops, measure representative holds from equally
+            // spaced buckets across the entire GIF. Ordinary GIFs use exact delays.
+            let span = kind == .tap ? limit : source.count
+            let offset = boundary(step, count: span - 1, buckets: limit - 1)
+            let next = step + 1 == limit ? span : boundary(step + 1, count: span - 1, buckets: limit - 1)
+            let toEnd = source.count - first
+            let frame = offset < toEnd ? first + offset : offset - toEnd
             frames.append((frame, elapsed))
-            elapsed = min(maximumDuration, elapsed + source.duration(at: frame))
-            frame = frame + 1 == source.count ? 0 : frame + 1
+            elapsed += source.duration(at: frame) * Double(next - offset)
+            if kind == .tap { elapsed = min(kind.durationLimit, elapsed) }
         }
         guard frames.count > 1 else { return nil }
-        if frames.count > maximumFrames {
-            // Pick the actual frame visible at each sample time. A long hold
-            // stays a single frame with its original start. Always include both ends.
-            var sampled: [(index: Int, start: Double)] = []
+        if frames.count > kind.frameLimit {
+            // Pick the frame visible at each sample time, retaining both ends.
+            var sampled: [Frame] = []
             var cursor = 0
-            for step in 0..<maximumFrames {
-                let target = Double(step) * elapsed / Double(maximumFrames - 1)
+            for step in 0..<kind.frameLimit {
+                let target = Double(step) * elapsed / Double(kind.frameLimit - 1)
                 while cursor + 1 < frames.count, frames[cursor + 1].start <= target { cursor += 1 }
                 if sampled.last?.index != frames[cursor].index { sampled.append(frames[cursor]) }
             }
@@ -160,13 +173,20 @@ private struct EncodedClip: Codable {
             }
             return png
         }
-        return EncodedClip(images: images, starts: frames.map { $0.start }, duration: elapsed)
+        let starts = frames.map { kind == .loop ? ($0.start / elapsed) * kind.durationLimit : $0.start }
+        return EncodedClip(images: images, starts: starts, duration: kind == .loop ? kind.durationLimit : elapsed)
     }
 
-    func decode() -> MotionClip? {
-        guard (2...Self.maximumFrames).contains(images.count),
+    private static func boundary(_ step: Int, count: Int, buckets: Int) -> Int {
+        // Distribute the remainder without multiplying a large source count by step.
+        step * (count / buckets) + (step * (count % buckets)) / buckets
+    }
+
+    func decode(_ kind: ClipKind) -> MotionClip? {
+        guard (2...kind.frameLimit).contains(images.count),
               starts.count == images.count, starts.first == 0, duration.isFinite,
-              duration > 0, duration <= Self.maximumDuration,
+              duration > 0, duration <= kind.durationLimit,
+              kind != .loop || duration == kind.durationLimit,
               starts.last.map({ $0 < duration }) == true,
               zip(starts, starts.dropFirst()).allSatisfy({ $0 < $1 }) else { return nil }
         let decoded = images.compactMap { (try? FrameSource(data: $0))?.image(at: 0, maxPixel: Self.maximumPixel) }
@@ -203,6 +223,14 @@ enum Vault {
         var created: Date
         var motion: MotionRecord?
         var motionGeneration: UInt64?
+        var loop: MotionRecord?
+
+        subscript(kind: ClipKind) -> MotionRecord? {
+            get { kind == .tap ? motion : loop }
+            set {
+                if kind == .tap { motion = newValue } else { loop = newValue }
+            }
+        }
     }
 
     // Missing metadata identifies older saves; a prepared GIF with no short
@@ -241,16 +269,16 @@ enum Vault {
 
                 let poster: UUID
                 var rotation = media == nil ? existing?.rotation : nil
-                var motion: MotionRecord?
+                var source: FrameSource?
                 if let existing, media == nil, existing.piece.frameIndex == piece.frameIndex,
                    rotation != nil,
                    fileManager.fileExists(atPath: blobURL(for: existing.poster, in: root).path) {
                     poster = existing.poster
                     savedPiece.isGIF = existing.piece.isGIF
-                    motion = existing.motion
                 } else {
                     let bytes = try media ?? Data(contentsOf: blobURL(for: original, in: root), options: .mappedIfSafe)
                     let frames = try FrameSource(data: bytes)
+                    source = frames
                     let index = min(max(0, piece.frameIndex), frames.count - 1)
                     guard let frame = frames.image(at: index, maxPixel: 1792) else { throw MediaError.unreadableFrame }
                     guard let encoded = frame.pngData() else { throw LibraryError.encodePoster }
@@ -263,19 +291,29 @@ enum Vault {
                     if rotation == nil {
                         rotation = try writeRotation(frames, in: root, newFiles: &newFiles)
                     }
-                    if media == nil, existing?.piece.frameIndex == index, let cached = existing?.motion {
-                        motion = cached
-                    } else if frames.isGIF {
-                        // A motion cache is optional. Keep the original and poster when
-                        // a later frame cannot be decoded or the cache cannot be stored.
-                        motion = try? writeMotion(EncodedClip.make(from: frames, startingAt: index),
-                                                  in: root, newFiles: &newFiles)
-                    }
                 }
 
-                let record = Record(piece: savedPiece, original: original, poster: poster,
+                let sameFrame = media == nil && existing?.piece.frameIndex == savedPiece.frameIndex
+                var record = Record(piece: savedPiece, original: original, poster: poster,
                                     rotation: rotation, created: existing?.created ?? Date(),
-                                    motion: motion, motionGeneration: existing?.motionGeneration)
+                                    motion: sameFrame ? existing?.motion : nil,
+                                    motionGeneration: existing?.motionGeneration,
+                                    loop: sameFrame ? existing?.loop : nil)
+                let missing = missingClips(record, in: root)
+                if !missing.isEmpty {
+                    if source == nil {
+                        let bytes = try? Data(contentsOf: blobURL(for: original, in: root), options: .mappedIfSafe)
+                        source = bytes.flatMap { try? FrameSource(data: $0) }
+                    }
+                    if let source {
+                        for kind in missing {
+                            // Each playback mode is optional; a cache failure
+                            // must not discard the selected poster or other clips.
+                            record[kind] = try? writeMotion(EncodedClip.make(kind, from: source, startingAt: savedPiece.frameIndex),
+                                                            in: root, newFiles: &newFiles)
+                        }
+                    }
+                }
                 try JSONEncoder().encode(record).write(to: destination, options: .atomic)
 
                 if let existing {
@@ -284,8 +322,10 @@ enum Vault {
                     for id in existing.rotation ?? [] where rotation?.contains(id) != true {
                         try? fileManager.removeItem(at: blobURL(for: id, in: root))
                     }
-                    if let old = existing.motion?.file, old != motion?.file {
-                        try? fileManager.removeItem(at: blobURL(for: old, in: root))
+                    for kind in ClipKind.allCases {
+                        if let old = existing[kind]?.file, old != record[kind]?.file {
+                            try? fileManager.removeItem(at: blobURL(for: old, in: root))
+                        }
                     }
                 }
             } catch {
@@ -305,7 +345,9 @@ enum Vault {
             try? fileManager.removeItem(at: blobURL(for: record.original, in: root))
             try? fileManager.removeItem(at: blobURL(for: record.poster, in: root))
             for id in record.rotation ?? [] { try? fileManager.removeItem(at: blobURL(for: id, in: root)) }
-            if let id = record.motion?.file { try? fileManager.removeItem(at: blobURL(for: id, in: root)) }
+            for kind in ClipKind.allCases {
+                if let id = record[kind]?.file { try? fileManager.removeItem(at: blobURL(for: id, in: root)) }
+            }
         }
     }
 
@@ -334,14 +376,18 @@ enum Vault {
         return (frames ?? []).compactMap { (try? FrameSource(data: $0))?.image(at: 0, maxPixel: 720) }
     }
 
-    static func motionClip(_ id: UUID) -> MotionClip? {
+    static func motionClip(_ id: UUID) -> MotionClip? { cachedClip(.tap, id: id) }
+
+    static func loopClip(_ id: UUID) -> MotionClip? { cachedClip(.loop, id: id) }
+
+    private static func cachedClip(_ kind: ClipKind, id: UUID) -> MotionClip? {
         let bytes: Data? = try? withLibrary(exclusive: false) { root -> Data? in
             let record = try readRecord(at: recordURL(for: id, in: root))
-            guard let file = record.motion?.file else { return nil }
+            guard let file = record[kind]?.file else { return nil }
             return try Data(contentsOf: blobURL(for: file, in: root), options: .mappedIfSafe)
         }
         guard let bytes, let clip = try? PropertyListDecoder().decode(EncodedClip.self, from: bytes) else { return nil }
-        return clip.decode()
+        return clip.decode(kind)
     }
 
     static func motionPhase(_ id: UUID) -> Bool {
@@ -365,39 +411,54 @@ enum Vault {
     /// during the decode; commit only if the original and frame still match.
     @discardableResult
     static func prepareMotion(_ id: UUID) throws -> Bool {
-        let pending: (Record, Data)? = try withLibrary(exclusive: false) { root in
+        let pending: (Record, Data, [ClipKind])? = try withLibrary(exclusive: false) { root in
             let url = recordURL(for: id, in: root)
             guard FileManager.default.fileExists(atPath: url.path) else { return nil }
             let record = try readRecord(at: url)
-            guard needsMotion(record, in: root) else { return nil }
+            let missing = missingClips(record, in: root)
+            guard !missing.isEmpty else { return nil }
             let bytes = try Data(contentsOf: blobURL(for: record.original, in: root), options: .mappedIfSafe)
-            return (record, bytes)
+            return (record, bytes, missing)
         }
-        guard let (before, data) = pending else { return false }
-        let clip = try EncodedClip.make(from: FrameSource(data: data), startingAt: before.piece.frameIndex)
-        return try withLibrary(exclusive: true) { root in
-            let url = recordURL(for: id, in: root)
-            guard FileManager.default.fileExists(atPath: url.path) else { return false }
-            var record = try readRecord(at: url)
-            guard needsMotion(record, in: root), record.original == before.original,
-                  record.piece.frameIndex == before.piece.frameIndex else { return false }
-            var staged: [URL] = []
-            record.motion = try writeMotion(clip, in: root, newFiles: &staged)
+        guard let (before, data, missing) = pending else { return false }
+        let source = try FrameSource(data: data)
+        var installed = false
+        var failure: Error?
+        for kind in missing {
             do {
-                try JSONEncoder().encode(record).write(to: url, options: .atomic)
+                let clip = try EncodedClip.make(kind, from: source, startingAt: before.piece.frameIndex)
+                let ready = try withLibrary(exclusive: true) { root in
+                    let url = recordURL(for: id, in: root)
+                    guard FileManager.default.fileExists(atPath: url.path) else { return false }
+                    var record = try readRecord(at: url)
+                    guard record.original == before.original, record.piece.frameIndex == before.piece.frameIndex,
+                          missingClips(record, in: root).contains(kind) else { return false }
+                    var staged: [URL] = []
+                    record[kind] = try writeMotion(clip, in: root, newFiles: &staged)
+                    do {
+                        try JSONEncoder().encode(record).write(to: url, options: .atomic)
+                    } catch {
+                        for url in staged { try? FileManager.default.removeItem(at: url) }
+                        throw error
+                    }
+                    return record[kind]?.file != nil
+                }
+                installed = installed || ready
             } catch {
-                for url in staged { try? FileManager.default.removeItem(at: url) }
-                throw error
+                failure = error
             }
-            return record.motion?.file != nil
         }
+        if !installed, let failure { throw failure }
+        return installed
     }
 
-    private static func needsMotion(_ record: Record, in root: URL) -> Bool {
-        guard record.piece.isGIF else { return false }
-        guard let motion = record.motion else { return true }
-        guard let id = motion.file else { return false }
-        return !FileManager.default.fileExists(atPath: blobURL(for: id, in: root).path)
+    private static func missingClips(_ record: Record, in root: URL) -> [ClipKind] {
+        guard record.piece.isGIF else { return [] }
+        return ClipKind.allCases.filter { kind in
+            guard let cache = record[kind] else { return true }
+            guard let id = cache.file else { return false }
+            return !FileManager.default.fileExists(atPath: blobURL(for: id, in: root).path)
+        }
     }
 
     private static func writeMotion(_ clip: EncodedClip?, in root: URL, newFiles: inout [URL]) throws -> MotionRecord {

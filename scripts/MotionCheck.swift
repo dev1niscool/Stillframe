@@ -18,23 +18,23 @@ private func require(_ condition: Bool, _ reason: String) throws {
     if !condition { throw Failure(reason) }
 }
 
-// Twelve distinct, solid-color frames with unequal delays. Each source frame is
+// Eleven distinct, solid-color frames with unequal delays. Each source frame is
 // larger than the motion cache's pixel bound, and the whole GIF exceeds 1.5s.
 private func fixture() throws -> Data {
     let bytes = NSMutableData()
-    guard let writer = CGImageDestinationCreateWithData(bytes as CFMutableData, UTType.gif.identifier as CFString, 12, nil),
+    guard let writer = CGImageDestinationCreateWithData(bytes as CFMutableData, UTType.gif.identifier as CFString, 11, nil),
           let surface = CGContext(data: nil, width: 480, height: 240, bitsPerComponent: 8, bytesPerRow: 0,
                                   space: CGColorSpaceCreateDeviceRGB(),
                                   bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else {
         throw Failure("Could not create the GIF fixture")
     }
-    for index in 0..<12 {
+    for index in 0..<11 {
         surface.setFillColor(red: CGFloat((index * 73) % 255) / 255,
                              green: CGFloat((index * 139) % 255) / 255,
                              blue: CGFloat((index * 41) % 255) / 255, alpha: 1)
         surface.fill(CGRect(x: 0, y: 0, width: 480, height: 240))
         guard let image = surface.makeImage() else { throw Failure("Missing generated frame") }
-        let delay = Double(9 + 3 * (index % 4)) / 100
+        let delay = Double(12 + 4 * (index % 4)) / 100
         let properties = [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: delay]]
         CGImageDestinationAddImage(writer, image, properties as CFDictionary)
     }
@@ -80,7 +80,7 @@ private enum MotionCheck {
     private static func check() async throws {
         let data = try fixture()
         let source = try FrameSource(data: data)
-        try require(source.count == 12 && source.isGIF, "Fixture did not decode as 12 frames")
+        try require(source.count == 11 && source.isGIF, "Fixture did not decode as 11 frames")
         let colors = try (0..<source.count).map { try rgb(source.image(at: $0, maxPixel: 320)) }
         try require(Set(colors).count == source.count, "Fixture contains repeated colors")
 
@@ -114,6 +114,24 @@ private enum MotionCheck {
         configuration.frame = SavedFrame(piece)
         let provider = FrameProvider()
         func entries() -> [FrameEntry] { provider.timeline(for: configuration, family: .systemMedium).entries }
+        try require(configuration.automaticLoop, "New GIF widgets should loop without a tap")
+        let automaticEntries = entries()
+        guard automaticEntries.count == 1, let loop = automaticEntries[0].loop else {
+            throw Failure("Expected a complete loop in one widget entry")
+        }
+        try require(loop.images.count == source.count && loop.starts.count == source.count,
+                    "The 11-frame GIF lost frames during conversion")
+        try require(loop.duration == 2 && loop.starts.first == 0, "Unexpected loop duration")
+        let total = (0..<source.count).reduce(0.0) { $0 + source.duration(at: $1) }
+        var elapsed = 0.0
+        for (slot, image) in loop.images.enumerated() {
+            let index = (piece.frameIndex + slot) % source.count
+            try require(sameColor(try rgb(image), colors[index]), "Loop frame order changed")
+            try require(abs(loop.starts[slot] - 2 * elapsed / total) < 0.0001, "Unequal GIF frame timing lost")
+            elapsed += source.duration(at: index)
+        }
+
+        configuration.automaticLoop = false
         try require(configuration.tapForMotion, "New GIF widgets should enable tap for motion")
         guard let ready = entries().first else { throw Failure("Missing widget timeline") }
         try require(ready.motion?.images.count == clip.images.count && !ready.phase, "Missing initial motion entry")
@@ -140,8 +158,9 @@ private enum MotionCheck {
         defer { try? Vault.delete(still.id) }
         configuration.frame = SavedFrame(still)
         configuration.tapForMotion = true
+        configuration.automaticLoop = true
         let stillEntries = entries()
-        try require(stillEntries.count == 1 && stillEntries[0].motion == nil && stillEntries[0].image != nil,
+        try require(stillEntries.count == 1 && stillEntries[0].loop == nil && stillEntries[0].motion == nil && stillEntries[0].image != nil,
                     "A photograph should publish one static entry")
     }
 }

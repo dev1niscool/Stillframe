@@ -54,6 +54,9 @@ struct ChooseFrameIntent: WidgetConfigurationIntent {
     @Parameter(title: "Frame")
     var frame: SavedFrame?
 
+    @Parameter(title: "Loop GIF automatically", default: true)
+    var automaticLoop: Bool
+
     @Parameter(title: "Slow GIF slideshow", default: false)
     var slideshow: Bool
 
@@ -88,6 +91,7 @@ struct FrameEntry: TimelineEntry {
     let piece: Piece?
     let image: UIImage?
     let caption: String
+    var loop: MotionClip? = nil
     var motion: MotionClip? = nil
     var phase = false
 
@@ -116,6 +120,13 @@ struct FrameProvider: AppIntentTimelineProvider {
 
     func timeline(for configuration: ChooseFrameIntent, family: WidgetFamily) -> Timeline<FrameEntry> {
         var entry = load(configuration, family: family)
+        if configuration.automaticLoop, let piece = entry.piece, piece.isGIF,
+           entry.image != nil, let loop = Vault.loopClip(piece.id) {
+            entry.loop = loop
+            // The host updates timer masks between timeline entries. Re-anchor occasionally
+            // to keep the formatted timer short, including after time-zone or clock changes.
+            return Timeline(entries: [entry], policy: .after(entry.date.addingTimeInterval(6 * 3600)))
+        }
         if configuration.tapForMotion, let piece = entry.piece, piece.isGIF, entry.image != nil {
             entry.motion = Vault.motionClip(piece.id)
             entry.phase = Vault.motionPhase(piece.id)
@@ -231,7 +242,9 @@ struct StillframeWidgetView: View {
 
     @ViewBuilder
     private func layers(poster: UIImage, aperture: CGSize) -> some View {
-        if canPlay, let clip = entry.motion {
+        if let loop = entry.loop, !reduceMotion, !isLuminanceReduced {
+            loopLayers(loop, aperture: aperture)
+        } else if canPlay, let clip = entry.motion {
             ZStack {
                 // Two complementary gates keep the poster visible in both settled states.
                 // Hide it during the preview so transparent GIF pixels show the background.
@@ -260,6 +273,54 @@ struct StillframeWidgetView: View {
         } else {
             cropped(poster, aperture: aperture)
         }
+    }
+
+    private func loopLayers(_ clip: MotionClip, aperture: CGSize) -> some View {
+        ZStack {
+            ForEach(clip.images.indices, id: \.self) { index in
+                let start = clip.starts[index]
+                let end = index + 1 < clip.starts.count ? clip.starts[index + 1] : clip.duration
+                cropped(clip.images[index], aperture: aperture)
+                    .mask { clockWindow(start: start, end: end) }
+            }
+        }
+        .frame(width: aperture.width, height: aperture.height)
+        .clipped()
+    }
+
+    // Each clock gate opens for one second of the two-second cycle. One
+    // starts at the frame boundary; the other closes at the next boundary.
+    // Their intersection (short hold) or union (long hold) isolates exactly
+    // this frame. Transparent GIF pixels therefore reveal the widget surface.
+    @ViewBuilder
+    private func clockWindow(start: Double, end: Double) -> some View {
+        let opening = clockGate(start: start)
+        let closing = clockGate(start: end - 1)
+        if end - start > 1 {
+            ZStack {
+                opening
+                closing
+            }
+        } else {
+            opening.mask { closing }
+        }
+    }
+
+    private func clockGate(start: Double) -> some View {
+        GeometryReader { proxy in
+            let side = max(1, max(proxy.size.width, proxy.size.height))
+            let anchor = entry.date.addingTimeInterval(-60 + start)
+            Text(anchor, style: .timer)
+                .font(.custom("TimerMask-Regular", fixedSize: side))
+                .foregroundStyle(.white)
+                .frame(width: side * 9, height: side, alignment: .trailing)
+                .multilineTextAlignment(.trailing)
+                .offset(x: -side * 8)
+                .environment(\.locale, Locale(identifier: "en_US_POSIX"))
+                .environment(\.layoutDirection, .leftToRight)
+        }
+        .clipped()
+        .accessibilityHidden(true)
     }
 
     private func posterGate(visible: Bool, duration: Double) -> some View {
@@ -301,7 +362,7 @@ struct StillframeWidget: Widget {
             StillframeWidgetView(entry: entry)
         }
         .configurationDisplayName("Stillframe")
-        .description("Show a photo or GIF. Tap a GIF for a short motion preview, or turn on Slow GIF slideshow to rotate frames about every 15 minutes.")
+        .description("Show a photo or a hands-free GIF loop. Turn off automatic looping to use tap previews or a slow slideshow.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryCircular, .accessoryRectangular])
         .contentMarginsDisabled()
     }

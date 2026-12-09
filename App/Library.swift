@@ -521,9 +521,9 @@ private struct WidgetGuide: View {
                 step("Lock Screen", "Touch and hold the unlocked Lock Screen, tap Customize, then Lock Screen. Tap the widget area below the clock, choose Stillframe and add the circle or rectangle. Close the gallery and tap the placed widget to select your frame. Tap Done to save. iOS adjusts the tint to your Lock Screen.")
                 step("Match the shape to the slot", "On the Home Screen, use Small or Large for a circle and Medium for a pill or strip. On the Lock Screen, place a soft square in the circle slot and a pill or strip in the rectangle slot. Choose the same size you used in the editor.")
                 Divider()
-                step("Play a GIF", "Tap a GIF widget to play an excerpt of up to 1.5 seconds when iOS allows animation. Reduce Motion and the Always-On display show a still frame. Open the GIF in Stillframe to play the full animation at its original speed.")
-                step("Use a slow slideshow", "Turn on Slow GIF slideshow in the widget’s settings to cycle through up to four stills as iOS refreshes it.")
-                Text("After updating from Stillframe 1.0, open your library once to prepare your saved GIFs for widget playback.")
+                step("Loop a GIF", "Loop GIF automatically is on by default. While the display is awake, the widget repeats up to 16 GIF frames in a two-second loop. Reduce Motion and the dimmed Always-On display show your selected still.")
+                step("Change playback", "Turn off Loop GIF automatically in Edit Widget to play an excerpt by tapping. Or turn on Slow GIF slideshow to cycle through up to four stills as iOS refreshes the widget. Play the full GIF in the editor.")
+                Text("After updating, open your library once to prepare saved GIFs for automatic loops.")
                     .font(.footnote)
                     .foregroundStyle(LibraryInk.muted)
             }

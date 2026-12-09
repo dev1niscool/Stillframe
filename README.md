@@ -1,6 +1,6 @@
 # Stillframe
 
-Turn a photo or GIF frame into an image-only iPhone widget. Choose where it goes, pick a silhouette, then drag and pinch to frame the part you want to see. Imports and edits stay on your device.
+Turn a photo or GIF into an image-only iPhone widget. Choose where it goes, pick a silhouette, then drag and pinch to frame the part you want to see. Imports and edits stay on your device.
 
 ![Photo crop examples for the Home Screen and Lock Screen](docs/widget-shapes.jpg)
 
@@ -30,8 +30,8 @@ To export a signed IPA for a registered device, select a generic iOS device dest
 1. Open Stillframe and import a photo or GIF from Photos or Files. Choose **Medium** for the rectangle that spans a Home Screen row. For a Lock Screen crop, choose the circular or rectangular preview.
 2. Drag to move the image, pinch or use the zoom slider to fill the preview, then give the composition a name. For GIFs, pause playback or scrub to the frame you want. Save.
 3. Touch and hold an empty part of your Home Screen. Tap **Edit → Add Widget** (or **+** on iOS 17). Search for **Stillframe**, swipe to your size and tap **Add Widget**.
-4. Touch and hold the widget, choose **Edit Widget**, then select your saved frame. For a GIF, enable **Slow GIF slideshow** to cycle through up to four sampled frames at roughly 15-minute intervals. iOS controls when timeline changes appear.
-5. Tap a GIF widget for a short motion preview. For the full animation, open the saved frame in Stillframe and press Play. Tapping a photo widget opens its editor.
+4. Touch and hold the widget, choose **Edit Widget**, then select your saved frame. For a GIF, leave **Loop GIF automatically** on. You can place the widget and leave it untouched.
+5. To use tap previews or the slow slideshow instead, turn off automatic looping in that widget’s settings.
 
 ### Place one on the Lock Screen
 
@@ -41,9 +41,9 @@ Each silhouette shows only the photo. iOS controls the outer widget slot, Lock S
 
 ### Play a GIF
 
-Stillframe keeps the original GIF for playback in the app. For a widget, it also prepares a short sequence of up to eight images starting at the frame you selected. Tap the GIF widget to request that sequence, then it settles back to a still. Open Stillframe once after upgrading to prepare GIFs saved by an earlier version. In the widget’s settings, **Tap for motion** enables the preview. Turn it off to open the editor when you tap. For a Lock Screen widget, unlock the phone before tapping.
+Open Stillframe once after upgrading so it can prepare GIFs already in your library. New imports are prepared when you save them. Choose **Edit Widget → Loop GIF automatically** on the placed widget. Stillframe fits one pass through the GIF into a two-second cycle. A GIF with up to 16 frames keeps every frame, including an 11-frame GIF. Longer GIFs use a selection from the full clip. The original GIF plays at its own speed in the app.
 
-The excerpt lasts up to 1.5 seconds. iOS controls widget animation timing and can skip a transition, including on the Always-On display. With Reduce Motion enabled, the widget keeps its still image. Continuous GIF playback is available in the app. The optional **Slow GIF slideshow** changes the resting image over time. [Apple’s widget animation guide](https://developer.apple.com/documentation/widgetkit/animating-data-updates-in-widgets-and-live-activities)
+Automatic playback uses a bundled timer font to reveal images as the system clock advances. It needs a single widget timeline entry. iOS controls the clock cadence on each surface and may pause or skip frames. Reduce Motion and a dimmed Always-On display show the selected still. To use the tap-triggered excerpt or the slow slideshow, turn automatic looping off. [Fishtank timer-mask technique](https://github.com/winstondu/Fishtank) · [Apple’s dynamic-date documentation](https://developer.apple.com/documentation/widgetkit/displaying-dynamic-dates)
 
 ## Build an unsigned IPA
 

@@ -337,7 +337,7 @@ struct Editor: View {
                     .accessibilityLabel("Widget frame")
                     .accessibilityValue("\((playing ? playhead : piece.frameIndex) + 1) of \(count)")
             }
-            Text("Tap Play here to watch the full GIF. Pause or drag the slider to choose your widget’s still frame. When you tap to animate the widget, playback starts at that frame and runs for up to 1.5 seconds when iOS allows.")
+            Text("Tap Play to watch the full GIF. Pause or drag the slider to choose where the widget loop starts. This frame also appears when motion is off.")
                 .foregroundStyle(.secondary)
                 .font(.footnote)
         }

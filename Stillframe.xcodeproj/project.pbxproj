@@ -6,6 +6,14 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		55864949E74C44DA9E12F874 /* Fishtank-LICENSE.txt in Resources */ = {
+			isa = PBXBuildFile;
+			fileRef = 960F3273A7B64547BE4580F7 /* Fishtank-LICENSE.txt */;
+		};
+		1243E1FE91F9421190886C52 /* TimerMask-Regular.ttf in Resources */ = {
+			isa = PBXBuildFile;
+			fileRef = 186374EF5BD14EE9A0212965 /* TimerMask-Regular.ttf */;
+		};
 		52C7313EAC7140D5A19E7CF4 /* darkroom.jpg in Resources */ = {
 			isa = PBXBuildFile;
 			fileRef = 7466E9E8DF6F4C52B0214256 /* darkroom.jpg */;
@@ -74,6 +82,18 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		960F3273A7B64547BE4580F7 /* Fishtank-LICENSE.txt */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text;
+			path = "Fishtank-LICENSE.txt";
+			sourceTree = "<group>";
+		};
+		186374EF5BD14EE9A0212965 /* TimerMask-Regular.ttf */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = file;
+			path = "TimerMask-Regular.ttf";
+			sourceTree = "<group>";
+		};
 		7466E9E8DF6F4C52B0214256 /* darkroom.jpg */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = image.jpeg;
@@ -199,6 +219,8 @@
 			children = (
 				869F13AE26BF029434B1C1BE /* StillframeWidget.swift */,
 				7466E9E8DF6F4C52B0214256 /* darkroom.jpg */,
+				960F3273A7B64547BE4580F7 /* Fishtank-LICENSE.txt */,
+				186374EF5BD14EE9A0212965 /* TimerMask-Regular.ttf */,
 			);
 			path = Widget;
 			sourceTree = "<group>";
@@ -313,6 +335,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				52C7313EAC7140D5A19E7CF4 /* darkroom.jpg in Resources */,
+				55864949E74C44DA9E12F874 /* Fishtank-LICENSE.txt in Resources */,
+				1243E1FE91F9421190886C52 /* TimerMask-Regular.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -359,12 +383,12 @@
 				CLANG_ENABLE_MODULES = "YES";
 				CLANG_ENABLE_OBJC_ARC = "YES";
 				COPY_PHASE_STRIP = "NO";
-				CURRENT_PROJECT_VERSION = "3";
+				CURRENT_PROJECT_VERSION = "4";
 				DEBUG_INFORMATION_FORMAT = "dwarf";
 				ENABLE_TESTABILITY = "YES";
 				ENABLE_USER_SCRIPT_SANDBOXING = "YES";
 				IPHONEOS_DEPLOYMENT_TARGET = "17.0";
-				MARKETING_VERSION = "1.1";
+				MARKETING_VERSION = "1.2";
 				ONLY_ACTIVE_ARCH = "YES";
 				SDKROOT = "iphoneos";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
@@ -382,11 +406,11 @@
 				CLANG_ENABLE_MODULES = "YES";
 				CLANG_ENABLE_OBJC_ARC = "YES";
 				COPY_PHASE_STRIP = "NO";
-				CURRENT_PROJECT_VERSION = "3";
+				CURRENT_PROJECT_VERSION = "4";
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_USER_SCRIPT_SANDBOXING = "YES";
 				IPHONEOS_DEPLOYMENT_TARGET = "17.0";
-				MARKETING_VERSION = "1.1";
+				MARKETING_VERSION = "1.2";
 				SDKROOT = "iphoneos";
 				SWIFT_COMPILATION_MODE = "wholemodule";
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
