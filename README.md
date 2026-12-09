@@ -41,7 +41,7 @@ Each silhouette shows only the photo. iOS controls the outer widget slot, Lock S
 
 ### Play a GIF
 
-Stillframe keeps the original GIF for playback in the app. For a widget, it also prepares a short sequence of up to eight images starting at the frame you selected. Tap the GIF widget to request that sequence, then it settles back to a still. Open Stillframe once after upgrading to prepare GIFs saved by an earlier version.
+Stillframe keeps the original GIF for playback in the app. For a widget, it also prepares a short sequence of up to eight images starting at the frame you selected. Tap the GIF widget to request that sequence, then it settles back to a still. Open Stillframe once after upgrading to prepare GIFs saved by an earlier version. In the widget’s settings, **Tap for motion** enables the preview. Turn it off to open the editor when you tap. For a Lock Screen widget, unlock the phone before tapping.
 
 The excerpt lasts up to 1.5 seconds. iOS controls widget animation timing and can skip a transition, including on the Always-On display. With Reduce Motion enabled, the widget keeps its still image. Continuous GIF playback is available in the app. The optional **Slow GIF slideshow** changes the resting image over time. [Apple’s widget animation guide](https://developer.apple.com/documentation/widgetkit/animating-data-updates-in-widgets-and-live-activities)
 
