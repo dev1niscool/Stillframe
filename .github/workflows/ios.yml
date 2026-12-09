@@ -27,13 +27,16 @@ jobs:
           path: build/Stillframe-unsigned.ipa
           if-no-files-found: error
 
-  publish-preview:
-    if: startsWith(github.ref, 'refs/tags/v') && contains(github.ref_name, '-preview')
+  publish-release:
+    if: startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+      - name: Package Xcode project
+        run: git archive --format=zip --prefix=Stillframe/ --output=Stillframe-Xcode.zip HEAD
       - uses: actions/download-artifact@v4
         with:
           name: Stillframe-unsigned
@@ -42,7 +45,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$RELEASE_TAG" Stillframe-unsigned.ipa \
-            --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
+          flags=(--latest)
+          if [[ "$RELEASE_TAG" == *-* ]]; then flags=(--prerelease); fi
+          gh release create "$RELEASE_TAG" Stillframe-Xcode.zip Stillframe-unsigned.ipa \
+            --repo "$GITHUB_REPOSITORY" --verify-tag "${flags[@]}" \
             --title "Stillframe for iPhone · $RELEASE_TAG" \
-            --notes "Unsigned iOS 17+ build. Sign the app and widget extension with the same App Group before installing. [Installation guide](https://github.com/$GITHUB_REPOSITORY/blob/$RELEASE_TAG/README.md#install-on-your-iphone-with-xcode)"
+            --notes "Unzip Stillframe-Xcode.zip and open Stillframe.xcodeproj in Xcode. The IPA is an unsigned iOS 17+ build. Sign the app and widget extension with the same App Group before installing. [Installation guide](https://github.com/$GITHUB_REPOSITORY/blob/$RELEASE_TAG/README.md#install-on-your-iphone-with-xcode)"
