@@ -56,6 +56,31 @@ struct ChooseFrameIntent: WidgetConfigurationIntent {
 
     @Parameter(title: "Slow GIF slideshow", default: false)
     var slideshow: Bool
+
+    @Parameter(title: "Tap for motion", default: true)
+    var tapForMotion: Bool
+}
+
+struct PlayFrameMotionIntent: AppIntent {
+    static var title: LocalizedStringResource = "Play GIF preview"
+    static var isDiscoverable: Bool = false
+    static var openAppWhenRun: Bool = false
+
+    @Parameter(title: "Frame ID")
+    var frameID: String
+
+    init() {}
+
+    init(id: UUID) {
+        frameID = id.uuidString
+    }
+
+    func perform() async throws -> some IntentResult {
+        guard let id = UUID(uuidString: frameID) else { throw CocoaError(.fileReadInvalidFileName) }
+        try Vault.toggleMotion(id)
+        // WidgetKit requests a fresh timeline for the tapped widget when this intent returns.
+        return .result()
+    }
 }
 
 struct FrameEntry: TimelineEntry {
@@ -63,6 +88,8 @@ struct FrameEntry: TimelineEntry {
     let piece: Piece?
     let image: UIImage?
     let caption: String
+    var motion: MotionClip? = nil
+    var phase = false
 
     static var sample: FrameEntry {
         let image = Bundle.main.url(forResource: "darkroom", withExtension: "jpg")
@@ -84,7 +111,15 @@ struct FrameProvider: AppIntentTimelineProvider {
     }
 
     func timeline(for configuration: ChooseFrameIntent, in context: Context) async -> Timeline<FrameEntry> {
-        let entry = load(configuration, family: context.family)
+        timeline(for: configuration, family: context.family)
+    }
+
+    func timeline(for configuration: ChooseFrameIntent, family: WidgetFamily) -> Timeline<FrameEntry> {
+        var entry = load(configuration, family: family)
+        if configuration.tapForMotion, let piece = entry.piece, piece.isGIF, entry.image != nil {
+            entry.motion = Vault.motionClip(piece.id)
+            entry.phase = Vault.motionPhase(piece.id)
+        }
         if configuration.slideshow, let piece = entry.piece, piece.isGIF, entry.image != nil {
             let samples = Vault.rotationFrames(piece.id)
             if !samples.isEmpty {
@@ -92,7 +127,8 @@ struct FrameProvider: AppIntentTimelineProvider {
                 var entries = [entry]
                 for image in samples {
                     let date = entry.date.addingTimeInterval(Double(entries.count) * interval)
-                    entries.append(FrameEntry(date: date, piece: piece, image: image, caption: ""))
+                    entries.append(FrameEntry(date: date, piece: piece, image: image, caption: "",
+                                              motion: entry.motion, phase: entry.phase))
                 }
                 let nextCycle = entry.date.addingTimeInterval(Double(entries.count) * interval)
                 return Timeline(entries: entries, policy: .after(nextCycle))
@@ -135,39 +171,33 @@ struct FrameProvider: AppIntentTimelineProvider {
 struct StillframeWidgetView: View {
     @Environment(\.widgetFamily) private var family
     @Environment(\.widgetRenderingMode) private var renderingMode
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
     let entry: FrameEntry
 
     private var style: FrameStyle {
         (entry.piece?.frameStyle ?? .edge).resolved(for: family.tileSize)
     }
 
+    private var canPlay: Bool {
+        entry.motion != nil && !reduceMotion && !isLuminanceReduced
+    }
+
     var body: some View {
-        GeometryReader { geometry in
-            if let image = entry.image {
-                let canvas = geometry.size
-                let size = family.tileSize
-                let aperture = style.aperture(in: canvas, size: size,
-                                              stripHeight: entry.piece?.stripHeight ?? FrameStyle.defaultStripHeight)
-                let display = CropLayout.dimensions(image: image.size, canvas: aperture, zoom: entry.piece?.zoom ?? 1)
-                let offset = CropLayout.offset(display: display, canvas: aperture,
-                                               panX: entry.piece?.panX ?? 0, panY: entry.piece?.panY ?? 0)
-                // Home Screen edge-to-edge photos inherit the system's exact corner radius.
-                let mask = style == .edge && !size.isLockScreen
-                    ? AnyShape(Rectangle())
-                    : style.mask(size: size, aperture: aperture)
-                photo(image)
-                    .frame(width: display.width, height: display.height)
-                    .offset(offset)
-                    .frame(width: aperture.width, height: aperture.height)
-                    .clipShape(mask)
-                    .position(x: canvas.width / 2, y: canvas.height / 2)
+        Group {
+            if canPlay, let piece = entry.piece {
+                Button(intent: PlayFrameMotionIntent(id: piece.id)) {
+                    artwork.contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(verbatim: piece.name))
+                .accessibilityHint("Plays a short GIF preview.")
             } else {
-                Color.clear
+                artwork
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(verbatim: entry.image == nil ? entry.caption : entry.piece?.name ?? entry.caption))
             }
         }
-        .clipped()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: entry.image == nil ? entry.caption : entry.piece?.name ?? entry.caption))
         .containerBackground(for: .widget) {
             if family.tileSize.isLockScreen {
                 Color.clear
@@ -175,7 +205,78 @@ struct StillframeWidgetView: View {
                 style == .edge ? Color.black : Color(white: 0.12)
             }
         }
-        .widgetURL(entry.piece.flatMap { URL(string: "stillframe://piece/\($0.id.uuidString)") })
+        .widgetURL(canPlay ? nil : entry.piece.flatMap { URL(string: "stillframe://piece/\($0.id.uuidString)") })
+    }
+
+    private var artwork: some View {
+        GeometryReader { geometry in
+            if let image = entry.image {
+                let canvas = geometry.size
+                let size = family.tileSize
+                let aperture = style.aperture(in: canvas, size: size,
+                                              stripHeight: entry.piece?.stripHeight ?? FrameStyle.defaultStripHeight)
+                // Home Screen edge-to-edge photos inherit the system's exact corner radius.
+                let mask = style == .edge && !size.isLockScreen
+                    ? AnyShape(Rectangle())
+                    : style.mask(size: size, aperture: aperture)
+                layers(poster: image, aperture: aperture)
+                    .clipShape(mask)
+                    .position(x: canvas.width / 2, y: canvas.height / 2)
+            } else {
+                Color.clear
+            }
+        }
+        .clipped()
+    }
+
+    @ViewBuilder
+    private func layers(poster: UIImage, aperture: CGSize) -> some View {
+        if canPlay, let clip = entry.motion {
+            ZStack {
+                // Two complementary gates keep the poster visible in both settled states.
+                // Hide it during the preview so transparent GIF pixels show the background.
+                cropped(poster, aperture: aperture).mask {
+                    ZStack {
+                        posterGate(visible: !entry.phase, duration: clip.duration)
+                        posterGate(visible: entry.phase, duration: clip.duration)
+                    }
+                }
+                ForEach(clip.images.indices, id: \.self) { index in
+                    let start = clip.starts[index]
+                    let end = index + 1 < clip.starts.count ? clip.starts[index + 1] : clip.duration
+                    cropped(clip.images[index], aperture: aperture)
+                        .mask {
+                            // The wide band crosses once during this sample's time slot.
+                            // Its endpoints differ on every tap, in either direction.
+                            // Only the narrow leading/trailing edges briefly wipe the image.
+                            Rectangle()
+                                .scaleEffect(x: 15, y: 1)
+                                .offset(x: (entry.phase ? 8 : -8) * aperture.width)
+                                .animation(.linear(duration: end - start).delay(start), value: entry.phase)
+                        }
+                }
+            }
+            .id(entry.piece?.id)
+        } else {
+            cropped(poster, aperture: aperture)
+        }
+    }
+
+    private func posterGate(visible: Bool, duration: Double) -> some View {
+        Rectangle()
+            .opacity(visible ? 1 : 0)
+            .animation(.linear(duration: 0.016).delay(visible ? max(0, duration - 0.016) : 0), value: entry.phase)
+    }
+
+    private func cropped(_ image: UIImage, aperture: CGSize) -> some View {
+        let display = CropLayout.dimensions(image: image.size, canvas: aperture, zoom: entry.piece?.zoom ?? 1)
+        let offset = CropLayout.offset(display: display, canvas: aperture,
+                                       panX: entry.piece?.panX ?? 0, panY: entry.piece?.panY ?? 0)
+        return photo(image)
+            .frame(width: display.width, height: display.height)
+            .offset(offset)
+            .frame(width: aperture.width, height: aperture.height)
+            .clipped()
     }
 
     @ViewBuilder
@@ -190,14 +291,16 @@ struct StillframeWidgetView: View {
     }
 }
 
+#if !STILLFRAME_SIMULATOR_CHECK
 @main
+#endif
 struct StillframeWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "StillframeWidget", intent: ChooseFrameIntent.self, provider: FrameProvider()) { entry in
             StillframeWidgetView(entry: entry)
         }
         .configurationDisplayName("Stillframe")
-        .description("Show a photo or GIF frame. Turn on Slow GIF slideshow to change frames about every 15 minutes.")
+        .description("Show a photo or GIF. Tap a GIF for a short motion preview, or turn on Slow GIF slideshow to rotate frames about every 15 minutes.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryCircular, .accessoryRectangular])
         .contentMarginsDisabled()
     }

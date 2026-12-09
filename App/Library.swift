@@ -91,6 +91,7 @@ private struct LibraryView: View {
     @State private var showHelp = false
     @State private var importing = false
     @State private var loading = true
+    @State private var checkedMotion = Set<UUID>()
     @State private var pendingDelete: Piece?
     @State private var issue: String?
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -155,7 +156,10 @@ private struct LibraryView: View {
             }
         }
         .foregroundStyle(LibraryInk.ink)
-        .task { refresh() }
+        .task {
+            refresh()
+            await prepareSavedGIFs()
+        }
         .photosPicker(isPresented: $showPhotos, selection: $selection, matching: .images,
                       preferredItemEncoding: .current)
         .onChange(of: selection) { _, item in
@@ -373,6 +377,42 @@ private struct LibraryView: View {
         } catch { report(error) }
     }
 
+    private func prepareSavedGIFs() async {
+        let pending = pieces.filter { $0.isGIF && !checkedMotion.contains($0.id) }
+        guard !pending.isEmpty else { return }
+
+        var needsReload = false
+        var failedNames: [String] = []
+        var checked = Set<UUID>()
+        defer {
+            checkedMotion.formUnion(checked)
+            if needsReload { WidgetCenter.shared.reloadTimelines(ofKind: "StillframeWidget") }
+        }
+
+        for piece in pending {
+            guard !Task.isCancelled else { return }
+            do {
+                if try await Self.prepareMotion(for: piece.id) { needsReload = true }
+                checked.insert(piece.id)
+            } catch is CancellationError {
+                return
+            } catch {
+                failedNames.append(piece.name)
+            }
+        }
+        guard !Task.isCancelled, !failedNames.isEmpty, issue == nil else { return }
+        let names = failedNames.prefix(3).joined(separator: ", ")
+        let remaining = failedNames.count > 3 ? " and \(failedNames.count - 3) more" : ""
+        issue = "Widget playback couldn’t be prepared for \(names)\(remaining). Reopen Stillframe to retry."
+    }
+
+    // In this Swift 5 project a nonisolated async function runs on the generic executor.
+    // Keep image decoding off the view's main actor and retain the parent task's cancellation.
+    private nonisolated static func prepareMotion(for id: UUID) async throws -> Bool {
+        try Task.checkCancellation()
+        return try Vault.prepareMotion(id)
+    }
+
     private func remove(_ piece: Piece) {
         do {
             try Vault.delete(piece.id)
@@ -481,7 +521,9 @@ private struct WidgetGuide: View {
                 step("Lock Screen", "Touch and hold the unlocked Lock Screen, tap Customize, then Lock Screen. Tap the widget area below the clock, choose Stillframe and add the circle or rectangle. Close the gallery and tap the placed widget to select your frame. Tap Done to save. iOS adjusts the tint to your Lock Screen.")
                 step("Match the shape to the slot", "On the Home Screen, use Small or Large for a circle and Medium for a pill or strip. On the Lock Screen, place a soft square in the circle slot and a pill or strip in the rectangle slot. Choose the same size you used in the editor.")
                 Divider()
-                Text("GIFs play in the editor. Your widget shows the frame you select. Turn on Slow GIF slideshow in the widget’s settings to cycle through up to four moments as iOS refreshes it.")
+                step("Play a GIF", "Tap a GIF widget to play an excerpt of up to 1.5 seconds when iOS allows animation. Reduce Motion and the Always-On display show a still frame. Open the GIF in Stillframe to play the full animation at its original speed.")
+                step("Use a slow slideshow", "Turn on Slow GIF slideshow in the widget’s settings to cycle through up to four stills as iOS refreshes it.")
+                Text("After updating from Stillframe 1.0, open your library once to prepare your saved GIFs for widget playback.")
                     .font(.footnote)
                     .foregroundStyle(LibraryInk.muted)
             }

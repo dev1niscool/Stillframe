@@ -328,7 +328,7 @@ struct Editor: View {
                         .frame(width: 44, height: 44)
                         .background(.white.opacity(0.07), in: Circle())
                 }
-                .accessibilityLabel(playing ? "Pause and select this frame" : "Play GIF")
+                .accessibilityLabel(playing ? "Pause and select this frame" : "Play full GIF")
                 Slider(value: Binding(get: { Double(playing ? playhead : piece.frameIndex) },
                                       set: { value in
                                           playing = false
@@ -337,7 +337,7 @@ struct Editor: View {
                     .accessibilityLabel("Widget frame")
                     .accessibilityValue("\((playing ? playhead : piece.frameIndex) + 1) of \(count)")
             }
-            Text("Choose a still for your widget. To cycle through frames slowly, turn on Slow GIF slideshow in Edit Widget.")
+            Text("Tap Play here to watch the full GIF. Pause or drag the slider to choose your widget’s still frame. When you tap to animate the widget, playback starts at that frame and runs for up to 1.5 seconds when iOS allows.")
                 .foregroundStyle(.secondary)
                 .font(.footnote)
         }

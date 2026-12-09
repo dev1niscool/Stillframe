@@ -19,6 +19,9 @@ jobs:
           xcodebuild -project Stillframe.xcodeproj -scheme Stillframe \
             -configuration Debug -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO build
+      - name: Check GIF motion on an iPhone simulator
+        timeout-minutes: 15
+        run: ./scripts/check-motion.sh
       - name: Package unsigned device IPA
         run: ./scripts/unsigned-ipa.sh
       - uses: actions/upload-artifact@v4

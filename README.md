@@ -31,7 +31,7 @@ To export a signed IPA for a registered device, select a generic iOS device dest
 2. Drag to move the image, pinch or use the zoom slider to fill the preview, then give the composition a name. For GIFs, pause playback or scrub to the frame you want. Save.
 3. Touch and hold an empty part of your Home Screen. Tap **Edit → Add Widget** (or **+** on iOS 17). Search for **Stillframe**, swipe to your size and tap **Add Widget**.
 4. Touch and hold the widget, choose **Edit Widget**, then select your saved frame. For a GIF, enable **Slow GIF slideshow** to cycle through up to four sampled frames at roughly 15-minute intervals. iOS controls when timeline changes appear.
-5. Tap the widget to reopen its editor. You can add several Stillframe widgets and configure each separately.
+5. Tap a GIF widget for a short motion preview. For the full animation, open the saved frame in Stillframe and press Play. Tapping a photo widget opens its editor.
 
 ### Place one on the Lock Screen
 
@@ -39,7 +39,11 @@ Touch and hold the Lock Screen, tap **Customize → Lock Screen**, and tap the w
 
 Each silhouette shows only the photo. iOS controls the outer widget slot, Lock Screen tint, and any system label beneath Home Screen widgets. Colors on the Lock Screen depend on your wallpaper and system settings.
 
-GIFs play at animation speed inside the app. On the Home Screen and Lock Screen, WidgetKit displays the chosen still frame or the optional slow slideshow. The Home Screen grid sets the outside dimensions. Cropping adapts to the actual space on each iPhone.
+### Play a GIF
+
+Stillframe keeps the original GIF for playback in the app. For a widget, it also prepares a short sequence of up to eight images starting at the frame you selected. Tap the GIF widget to request that sequence, then it settles back to a still. Open Stillframe once after upgrading to prepare GIFs saved by an earlier version.
+
+The excerpt lasts up to 1.5 seconds. iOS controls widget animation timing and can skip a transition, including on the Always-On display. With Reduce Motion enabled, the widget keeps its still image. Continuous GIF playback is available in the app. The optional **Slow GIF slideshow** changes the resting image over time. [Apple’s widget animation guide](https://developer.apple.com/documentation/widgetkit/animating-data-updates-in-widgets-and-live-activities)
 
 ## Build an unsigned IPA
 
